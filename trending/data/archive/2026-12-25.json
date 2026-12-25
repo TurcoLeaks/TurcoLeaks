@@ -1,6 +1,6 @@
 {
   "date": "2026-12-25",
-  "generated_at": "2026-12-25T22:38:17Z",
+  "generated_at": "2026-12-25T22:42:15Z",
   "repos": [
     {
       "full_name": "the-shop/mitnc",
@@ -12,25 +12,25 @@
       "full_name": "yetone/alma",
       "html_url": "https://github.com/yetone/alma",
       "language": "Go",
-      "stars": 4758
+      "stars": 4761
     },
     {
       "full_name": "21ar/open-ui",
       "html_url": "https://github.com/21ar/open-ui",
       "language": "Python",
-      "stars": 4588
+      "stars": 4589
     },
     {
       "full_name": "PycKamil/skyfall",
       "html_url": "https://github.com/PycKamil/skyfall",
       "language": "Swift",
-      "stars": 2910
+      "stars": 2911
     },
     {
       "full_name": "fursonek/smooth",
       "html_url": "https://github.com/fursonek/smooth",
       "language": "Rust",
-      "stars": 2500
+      "stars": 2512
     },
     {
       "full_name": "Sudhendra/pretrain-index",
@@ -48,13 +48,13 @@
       "full_name": "adaptyteam/paywall-expert",
       "html_url": "https://github.com/adaptyteam/paywall-expert",
       "language": "Python",
-      "stars": 1197
+      "stars": 1198
     },
     {
       "full_name": "whstudio123/ChipCell",
       "html_url": "https://github.com/whstudio123/ChipCell",
       "language": "C",
-      "stars": 1197
+      "stars": 1198
     },
     {
       "full_name": "khang99kl/ai-pentest",
@@ -69,6 +69,12 @@
       "stars": 1153
     },
     {
+      "full_name": "Sujalx77/Rustyrar",
+      "html_url": "https://github.com/Sujalx77/Rustyrar",
+      "language": "Rust",
+      "stars": 920
+    },
+    {
       "full_name": "taehnkim/webxtract",
       "html_url": "https://github.com/taehnkim/webxtract",
       "language": "JavaScript",
@@ -81,16 +87,10 @@
       "stars": 918
     },
     {
-      "full_name": "Sujalx77/Rustyrar",
-      "html_url": "https://github.com/Sujalx77/Rustyrar",
-      "language": "Rust",
-      "stars": 917
-    },
-    {
       "full_name": "Symbolia-Assurance/hybrid-cls-v2",
       "html_url": "https://github.com/Symbolia-Assurance/hybrid-cls-v2",
       "language": "Python",
-      "stars": 899
+      "stars": 904
     },
     {
       "full_name": "LEXUGE/robotic",
