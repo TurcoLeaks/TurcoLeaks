@@ -8,7 +8,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write   # bot commit'i atabilmek için
+  pages: write      # siteyi yayınlayabilmek için
+  id-token: write   # deploy-pages OIDC doğrulaması
 
 # Aynı anda iki çalışma başlamasın; sıradaki çalışma iptal edilmesin.
 concurrency:
@@ -19,15 +21,18 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Repoyu al
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Python 3.11 kur
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -70,3 +75,17 @@ jobs:
 
           git commit -m "chore(trending): günlük güncelleme $(date -u +%Y-%m-%d)"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # GitHub token'ıyla atılan push'lar "on: push" workflow'larını tetiklemez,
+      # bu yüzden yayın aynı çalışmanın içinde yapılır.
+      - name: Pages ayarları
+        uses: actions/configure-pages@v6
+
+      - name: Artefaktı hazırla
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+      - name: Yayınla
+        id: deployment
+        uses: actions/deploy-pages@v5

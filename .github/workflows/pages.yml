@@ -1,0 +1,42 @@
+name: Pages yayını
+
+# main'e yapılan push'larda ve elle tetiklendiğinde siteyi yayınlar.
+# (Günlük güncelleme workflow'u kendi yayınını kendi içinde yapar; çünkü
+#  GITHUB_TOKEN ile atılan push'lar bu workflow'u tetiklemez.)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Repoyu al
+        uses: actions/checkout@v7
+
+      - name: Pages ayarları
+        uses: actions/configure-pages@v6
+
+      - name: Artefaktı hazırla
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+      - name: Yayınla
+        id: deployment
+        uses: actions/deploy-pages@v5
