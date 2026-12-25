@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 110" role="img" aria-label="TurcoLeaks logo">
+<defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ed7cff"/><stop offset=".52" stop-color="#a855f7"/><stop offset="1" stop-color="#6527d8"/></linearGradient></defs>
+<path d="M15 25 51 7 88 25 73 43 51 32 29 43Z" fill="url(#p)"/>
+<path d="M51 31 75 44 51 101 27 44Z" fill="#f5efff"/>
+<path d="M51 31 75 44 51 101Z" fill="url(#p)"/>
+<path d="M10 48Q40 2 83 18" fill="none" stroke="url(#p)" stroke-width="5" stroke-linecap="round"/>
+<text x="112" y="76" font-family="Arial,Helvetica,sans-serif" font-size="59" font-style="italic" font-weight="900" letter-spacing="-2" fill="#f7f4ff">TURCO<tspan fill="url(#p)">LEAKS</tspan></text>
+</svg>
