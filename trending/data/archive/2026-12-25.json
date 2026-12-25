@@ -1,6 +1,6 @@
 {
   "date": "2026-12-25",
-  "generated_at": "2026-12-25T22:42:15Z",
+  "generated_at": "2026-12-25T22:44:59Z",
   "repos": [
     {
       "full_name": "the-shop/mitnc",
@@ -12,7 +12,7 @@
       "full_name": "yetone/alma",
       "html_url": "https://github.com/yetone/alma",
       "language": "Go",
-      "stars": 4761
+      "stars": 4766
     },
     {
       "full_name": "21ar/open-ui",
@@ -30,7 +30,7 @@
       "full_name": "fursonek/smooth",
       "html_url": "https://github.com/fursonek/smooth",
       "language": "Rust",
-      "stars": 2512
+      "stars": 2518
     },
     {
       "full_name": "Sudhendra/pretrain-index",
@@ -42,7 +42,7 @@
       "full_name": "RitOnchain/opentick",
       "html_url": "https://github.com/RitOnchain/opentick",
       "language": "HTML",
-      "stars": 1621
+      "stars": 1622
     },
     {
       "full_name": "adaptyteam/paywall-expert",
@@ -72,6 +72,12 @@
       "full_name": "Sujalx77/Rustyrar",
       "html_url": "https://github.com/Sujalx77/Rustyrar",
       "language": "Rust",
+      "stars": 921
+    },
+    {
+      "full_name": "thom-heinrich/piratecontextprotocol",
+      "html_url": "https://github.com/thom-heinrich/piratecontextprotocol",
+      "language": "Python",
       "stars": 920
     },
     {
@@ -81,16 +87,10 @@
       "stars": 920
     },
     {
-      "full_name": "thom-heinrich/piratecontextprotocol",
-      "html_url": "https://github.com/thom-heinrich/piratecontextprotocol",
-      "language": "Python",
-      "stars": 918
-    },
-    {
       "full_name": "Symbolia-Assurance/hybrid-cls-v2",
       "html_url": "https://github.com/Symbolia-Assurance/hybrid-cls-v2",
       "language": "Python",
-      "stars": 904
+      "stars": 905
     },
     {
       "full_name": "LEXUGE/robotic",
@@ -120,7 +120,7 @@
       "full_name": "cihataykas/talktofit-3d-exercises",
       "html_url": "https://github.com/cihataykas/talktofit-3d-exercises",
       "language": "Python",
-      "stars": 645
+      "stars": 649
     },
     {
       "full_name": "context-dot-dev/slopsans",
