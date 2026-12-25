@@ -177,9 +177,13 @@ aynı repo (aynı son push tarihiyle) tekrar listelendiğinde LLM'e ikinci kez p
 `.github/workflows/daily.yml`
 
 - **Tetikleme:** `schedule` (her gün 06:00 UTC) + `workflow_dispatch` (elle).
-- **İzinler:** `contents: write` (commit atabilmek için). Sayfa statik olduğundan
-  `deploy-pages` adımı **kullanılmıyor**; Pages, `main` / kök dizinden legacy build ile
-  yayınlanıyor. Bu yüzden `pages: write` / `id-token: write` gerekmiyor.
+- **İzinler:** `contents: write` (commit), `pages: write` + `id-token: write` (yayın).
+- **Yayın:** Site **GitHub Actions artefaktı** olarak yayınlanır
+  (`configure-pages` → `upload-pages-artifact` → `deploy-pages`). Depo kökü artefakt
+  olarak yüklenir, `.nojekyll` sayesinde Jekyll işleme girmez.
+  *Neden legacy değil:* `main` / kök dizinden yapılan legacy build, proje eklendikten
+  sonra "Page build failed" ile düşüyordu (hata detayı vermiyor). Actions yayını hem
+  loglanabilir hem de GitHub'ın önerdiği güncel yol.
 - **Eşzamanlılık:** `concurrency: daily-trending` + `cancel-in-progress: false` →
   üst üste çalışma olmaz, sıradaki çalışma iptal edilmez.
 - **Commit:** yalnızca `git add trending/`. Değişiklik yoksa
@@ -190,27 +194,40 @@ aynı repo (aynı son push tarihiyle) tekrar listelendiğinde LLM'e ikinci kez p
 > ⚠️ `schedule` yalnızca **varsayılan dalda** (main) çalışır. Workflow dosyası merge
 > edilmeden cron devreye girmez.
 
-### Pages yeniden yayınlanmazsa
+### İki workflow'un iş bölümü
 
-`GITHUB_TOKEN` ile atılan commit sonrası Pages build'i tetiklenmezse (nadir ama olabilir),
-workflow'a `actions/configure-pages` + `actions/upload-pages-artifact` +
-`actions/deploy-pages` adımları eklenip `permissions` altına `pages: write` ve
-`id-token: write` konur, Pages kaynağı da **GitHub Actions** olarak değiştirilir.
-İlk manuel çalıştırmada bunu birlikte kontrol edeceğiz.
+| Workflow | Tetikleme | İş |
+| --- | --- | --- |
+| `daily.yml` | cron + manuel | Veriyi çeker, siteyi üretir, `trending/` commit eder **ve yayınlar** |
+| `pages.yml` | `main`e push + manuel | Sadece yayınlar (elle veya normal push sonrası) |
+
+Kritik ayrıntı: `GITHUB_TOKEN` ile atılan push'lar **başka workflow'ları tetiklemez**
+(GitHub sonsuz döngüyü engeller). Bu yüzden `daily.yml` yayını kendi içinde yapar;
+`pages.yml` yalnızca insan push'ları ve elle tetikleme için vardır.
 
 ---
 
 ## 7. GitHub Pages ayarı
 
-Mevcut ayar korunuyor:
+Sayfa **GitHub Actions** ile yayınlanır (tek seferlik ayar):
 
 1. **Settings → Pages**
-2. **Source:** `Deploy from a branch`
-3. **Branch:** `main` · **Folder:** `/ (root)`
-4. `.nojekyll` kökte mevcut olduğu için Jekyll işleme devre dışı; `trending/` klasörü
-   olduğu gibi servis edilir.
+2. **Source:** `GitHub Actions` (Branch değil)
+3. `pages.yml` veya `daily.yml` çalıştığında site yayınlanır.
 
-Sonuç: `https://turcoleaks.github.io/TurcoLeaks/trending/`
+Komut satırından aynı ayar:
+
+```bash
+gh api -X PUT repos/{sahip}/{repo}/pages -f build_type=workflow
+```
+
+Adresler:
+
+- Ana sayfa: `https://turcoleaks.github.io/TurcoLeaks/`
+- Trend sitesi: `https://turcoleaks.github.io/TurcoLeaks/trending/`
+
+Yayın artefaktı depo köküdür; bu yüzden mevcut ana sayfa ve `tracekit/` de aynı adreste
+çalışmaya devam eder. Site `.nojekyll` içerdiği için Jekyll işleme girmez.
 
 ---
 
