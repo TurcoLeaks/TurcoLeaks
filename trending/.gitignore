@@ -1,0 +1,5 @@
+# Ara dosyalar (workflow bunları commit etmez)
+data/.tmp/
+
+# Not: data/.cache/ bilinçli olarak commit edilir; LLM özet önbelleği
+# sayesinde aynı repo için ikinci kez ücret ödenmez.
