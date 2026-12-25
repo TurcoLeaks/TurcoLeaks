@@ -1,16 +1,18 @@
-// Arama + dil filtresi. Framework yok, tüm veri HTML içinde hazır.
+// Arama + kategori filtresi + "bugün yükselenler" + kurulum komutu kopyalama.
+// Framework yok; tüm içerik HTML içinde hazır gelir.
 (() => {
   const list = document.getElementById('list');
   const input = document.getElementById('q');
-  const chipsBox = document.getElementById('langs');
+  const chipsBox = document.getElementById('cats');
   const countEl = document.getElementById('count');
   const emptyEl = document.getElementById('empty');
+  const risingEl = document.getElementById('rising');
 
   if (!list || !input || !chipsBox || !countEl) return;
 
   const cards = Array.from(list.querySelectorAll('.card'));
   const total = cards.length;
-  let activeLang = 'Tümü';
+  let activeCategory = 'all';
 
   // Türkçe karakterleri ve büyük/küçük harf farkını eşitleyerek arama yapılır
   const normalize = (value) =>
@@ -24,39 +26,58 @@
     cards.map((card) => [card, normalize(card.dataset.search || card.textContent)])
   );
 
-  // Dil çipleri doğrudan kartlardan üretilir
-  const languages = [...new Set(cards.map((card) => card.dataset.lang).filter(Boolean))].sort(
-    (a, b) => a.localeCompare(b, 'tr')
-  );
+  // Kategori çipleri kartlardan üretilir (sayılarıyla birlikte)
+  const categories = new Map();
+  cards.forEach((card) => {
+    const key = card.dataset.cat || 'other';
+    const label = card.dataset.catLabel || 'Diğer';
+    if (!categories.has(key)) categories.set(key, { label, count: 0 });
+    categories.get(key).count += 1;
+  });
 
   function buildChips() {
-    const values = ['Tümü', ...languages];
+    const entries = [...categories.entries()].sort((a, b) => b[1].count - a[1].count);
     chipsBox.innerHTML = '';
-    values.forEach((lang) => {
+
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'chip';
+    all.textContent = `Tümü (${total})`;
+    all.dataset.key = 'all';
+    all.setAttribute('aria-pressed', 'true');
+    chipsBox.appendChild(all);
+
+    entries.forEach(([key, info]) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'chip';
-      button.textContent = lang;
-      button.setAttribute('aria-pressed', String(lang === activeLang));
-      button.addEventListener('click', () => {
-        activeLang = lang;
-        [...chipsBox.children].forEach((chip) =>
-          chip.setAttribute('aria-pressed', String(chip.textContent === lang))
-        );
-        apply();
-      });
+      button.textContent = `${info.label} (${info.count})`;
+      button.dataset.key = key;
+      button.setAttribute('aria-pressed', 'false');
       chipsBox.appendChild(button);
+    });
+
+    chipsBox.addEventListener('click', (event) => {
+      const chip = event.target.closest('.chip');
+      if (!chip) return;
+      activeCategory = chip.dataset.key;
+      [...chipsBox.children].forEach((item) =>
+        item.setAttribute('aria-pressed', String(item.dataset.key === activeCategory))
+      );
+      apply();
     });
   }
 
   function apply() {
     const query = normalize(input.value.trim());
+    const risingOnly = Boolean(risingEl && risingEl.checked);
     let visible = 0;
 
     cards.forEach((card) => {
       const matchesQuery = !query || (searchIndex.get(card) || '').includes(query);
-      const matchesLang = activeLang === 'Tümü' || card.dataset.lang === activeLang;
-      const show = matchesQuery && matchesLang;
+      const matchesCategory = activeCategory === 'all' || card.dataset.cat === activeCategory;
+      const matchesRising = !risingOnly || Number(card.dataset.delta || 0) > 0;
+      const show = matchesQuery && matchesCategory && matchesRising;
       card.hidden = !show;
       if (show) visible += 1;
     });
@@ -65,7 +86,41 @@
     if (emptyEl) emptyEl.hidden = visible > 0;
   }
 
+  // Kurulum komutlarını panoya kopyala
+  list.addEventListener('click', async (event) => {
+    const button = event.target.closest('.copy');
+    if (!button) return;
+    const text = button.dataset.copy || '';
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand('copy');
+        helper.remove();
+      }
+      const original = button.textContent;
+      button.textContent = 'Kopyalandı ✓';
+      button.classList.add('done');
+      setTimeout(() => {
+        button.textContent = original;
+        button.classList.remove('done');
+      }, 1600);
+    } catch (error) {
+      button.textContent = 'Kopyalanamadı';
+      setTimeout(() => {
+        button.textContent = 'Kopyala';
+      }, 1600);
+    }
+  });
+
   input.addEventListener('input', apply);
+  if (risingEl) risingEl.addEventListener('change', apply);
 
   // "/" ile aramaya odaklan, Esc ile temizle
   document.addEventListener('keydown', (event) => {
