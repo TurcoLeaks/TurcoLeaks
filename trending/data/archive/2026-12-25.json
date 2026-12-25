@@ -1,12 +1,12 @@
 {
   "date": "2026-12-25",
-  "generated_at": "2026-12-25T22:44:59Z",
+  "generated_at": "2026-12-25T22:50:05Z",
   "repos": [
     {
       "full_name": "the-shop/mitnc",
       "html_url": "https://github.com/the-shop/mitnc",
       "language": "",
-      "stars": 24684
+      "stars": 24685
     },
     {
       "full_name": "yetone/alma",
@@ -18,7 +18,7 @@
       "full_name": "21ar/open-ui",
       "html_url": "https://github.com/21ar/open-ui",
       "language": "Python",
-      "stars": 4589
+      "stars": 4592
     },
     {
       "full_name": "PycKamil/skyfall",
@@ -30,7 +30,7 @@
       "full_name": "fursonek/smooth",
       "html_url": "https://github.com/fursonek/smooth",
       "language": "Rust",
-      "stars": 2518
+      "stars": 2532
     },
     {
       "full_name": "Sudhendra/pretrain-index",
@@ -90,7 +90,7 @@
       "full_name": "Symbolia-Assurance/hybrid-cls-v2",
       "html_url": "https://github.com/Symbolia-Assurance/hybrid-cls-v2",
       "language": "Python",
-      "stars": 905
+      "stars": 906
     },
     {
       "full_name": "LEXUGE/robotic",
@@ -102,7 +102,7 @@
       "full_name": "erfanzar/inferrax",
       "html_url": "https://github.com/erfanzar/inferrax",
       "language": "Rust",
-      "stars": 793
+      "stars": 794
     },
     {
       "full_name": "ConnorAILaurent/PawMuse",
@@ -120,7 +120,7 @@
       "full_name": "cihataykas/talktofit-3d-exercises",
       "html_url": "https://github.com/cihataykas/talktofit-3d-exercises",
       "language": "Python",
-      "stars": 649
+      "stars": 650
     },
     {
       "full_name": "context-dot-dev/slopsans",

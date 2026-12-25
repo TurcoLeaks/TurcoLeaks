@@ -13,7 +13,7 @@ GitHub Pages'te yayınlayan proje.
 ## 1. Nasıl çalışıyor?
 
 ```
-fetch_trending.py  →  trending/data/.tmp/repos.json   (repo listesi + README)
+fetch_trending.py  →  trending/data/.tmp/repos.json   (repo + README + metadata + README'den çıkarılan alanlar)
 summarize.py       →  aynı dosya + summary_tr         (opsiyonel, LLM)
 build_site.py      →  trending/index.html
                       trending/data/latest.json
@@ -55,7 +55,9 @@ sort=stars&order=desc&per_page=30 → ilk 25 repo
 ```
 .github/workflows/daily.yml     # günlük cron + manuel tetikleme
 scripts/config.py               # tüm ayarlar (tek yer)
-scripts/fetch_trending.py       # GitHub'dan repo listesi + README
+scripts/fetch_trending.py       # GitHub'dan repo listesi + README + metadata
+scripts/readme_parse.py         # README'den kurulum komutu / özellik / gereksinim çıkarır
+scripts/classify.py             # repo → Türkçe kategori + "kimin işine yarar"
 scripts/summarize.py            # LLM ile Türkçe özet (opsiyonel, sağlayıcıdan bağımsız)
 scripts/build_site.py           # data.json + HTML üretimi
 trending/index.html             # üretilen sayfa (build çıktısı)
@@ -74,7 +76,34 @@ alt dizinde (`/TurcoLeaks/trending/`) sorunsuz çalışır.
 
 ---
 
-## 3. Yerelde çalıştırma
+## 3. Kartlarda hangi bilgi var, nereden geliyor?
+
+Her kart "ne işe yarar" sorusunu LLM olmadan da yanıtlayacak şekilde doldurulur:
+
+| Alan | Kaynak | Üretim biçimi |
+| --- | --- | --- |
+| Repo adı, yıldız, fork, dil, lisans, açıklama | Search API | doğrudan |
+| Katkıcı sayısı | `/contributors?per_page=1` | `Link` başlığındaki son sayfa |
+| Commit sayısı | `/commits?per_page=1` | aynı yöntem |
+| Açık issue, izleyici, depo boyutu, varsayılan dal | `/repos/{owner}/{repo}` | doğrudan |
+| Son sürüm etiketi | `/releases/latest` | yoksa alan gizlenir |
+| Son güncelleme | `pushed_at` | "3 saat önce" biçiminde |
+| **Kurulum / hızlı başlangıç komutu** | README kod blokları | `pip install`, `npm i`, `cargo install`, `docker run`, `git clone` gibi 58 desen; en anlamlı blok seçilir |
+| **Öne çıkan özellikler** | README madde listeleri | "Features/Highlights" başlığı varsa oradan, yoksa ilk anlamlı liste; lisans/hukuk metinleri elenir |
+| **Gereksinimler** | README metni | "Python 3.11+", "Node 22+", "Docker" gibi ifadeler |
+| **README özeti** | README ilk paragrafı | rozet/görsel/HTML temizlenir, 320 karakter |
+| **Kategori + "kimin işine yarar"** | ad + açıklama + topic | 14 kategorilik Türkçe kural tablosu (`classify.py`) |
+| Yıldız artışı, tekrar listesi | günlük arşiv | türetilmiş |
+
+Bunların hepsi **LLM'siz** çalışır. `LLM_API_KEY` eklenirse üstüne 2-3 cümlelik Türkçe özet
+de eklenir ve orijinal açıklama ayrı satırda gösterilir.
+
+> Not: Kurulum komutları ve özellikler README'den **sezgisel** olarak çıkarılır; yanlış
+> veya eksik olabilir. Sayfa altbilgisi bunu kullanıcıya açıkça söyler.
+
+---
+
+## 4. Yerelde çalıştırma
 
 ```bash
 # 1) Bağımlılıklar
@@ -111,7 +140,7 @@ Tek tek denemek için faydalı bayraklar:
 
 ---
 
-## 4. Ayarlar
+## 5. Ayarlar
 
 Her şey `scripts/config.py` içinde:
 
@@ -121,7 +150,7 @@ Her şey `scripts/config.py` içinde:
 | `DAYS_WINDOW` | `7` | Arama penceresi (gün) |
 | `MIN_STARS` | `50` | Yıldız eşiği (gürültü filtresi) |
 | `LANGUAGE_FILTER` | `""` | Örn. `"python"`; boşsa tüm diller |
-| `README_MAX_CHARS` | `3000` | README'den LLM'e giden azami karakter |
+| `README_MAX_CHARS` | `3000` | README'den hem LLM'e hem ayrıştırıcıya giden azami karakter |
 | `CANDIDATE_FACTOR` | `2` | Filtre kaybını telafi için fazladan aday |
 | `BLOCKED_KEYWORDS` | 30+ kelime | Yetişkin içerik, kumar, korsan/zararlı yazılım, DRM kırma filtreleri |
 | `BLOCKED_REPOS` | 2 kayıt | Elle hariç tutulan repolar (kelime filtresi yetmediğinde) |
@@ -144,7 +173,7 @@ Ortam değişkenleri:
 
 ---
 
-## 5. Türkçe özetleri açmak (opsiyonel)
+## 6. Türkçe özetleri açmak (opsiyonel)
 
 İlk sürüm **anahtarsız** çalışır: özet yoksa kart, GitHub'daki orijinal açıklamayı
 gösterir ve üst bilgide "Türkçe özet kapalı (LLM anahtarı yok)" yazar.
@@ -172,7 +201,7 @@ aynı repo (aynı son push tarihiyle) tekrar listelendiğinde LLM'e ikinci kez p
 
 ---
 
-## 6. GitHub Actions
+## 7. GitHub Actions
 
 `.github/workflows/daily.yml`
 
@@ -207,7 +236,7 @@ Kritik ayrıntı: `GITHUB_TOKEN` ile atılan push'lar **başka workflow'ları te
 
 ---
 
-## 7. GitHub Pages ayarı
+## 8. GitHub Pages ayarı
 
 Sayfa **GitHub Actions** ile yayınlanır (tek seferlik ayar):
 
@@ -231,7 +260,7 @@ Yayın artefaktı depo köküdür; bu yüzden mevcut ana sayfa ve `tracekit/` de
 
 ---
 
-## 8. Hata yönetimi ve sınırlar
+## 9. Hata yönetimi ve sınırlar
 
 - **Ağ hataları:** 3 deneme, üstel bekleme (1s → 2s → 4s).
 - **Rate limit (403/429):** `Retry-After` veya `X-RateLimit-Reset`e göre beklenir
@@ -242,6 +271,11 @@ Yayın artefaktı depo köküdür; bu yüzden mevcut ana sayfa ve `tracekit/` de
   korunur (site boşalmaz).
 - **Anonim mod:** `GITHUB_TOKEN` yoksa uyarı verilir; Search API dakikada 10 istek
   sınırına düşer, bu yüzden 10'dan fazla repo için token önerilir.
+- **İstek bütçesi:** repo başına 1 README + 4 metadata çağrısı ≈ 5 istek. 25 repo için
+  ~125 istek; kimlik doğrulamalı çekirdek limit (saatte 5.000) fazlasıyla yeterli.
+- **Sezgisel çıkarım:** kurulum komutu, özellik listesi ve kategori kural tabanlıdır;
+  README dili/şablonu değişince boş veya yanıltıcı olabilir. Kurulum komutu bulunamazsa
+  ilgili alan gizlenir (kart bozulmaz).
 - **İçerik filtresi:** Ad, açıklama ve topic'lerde `BLOCKED_KEYWORDS` listesindeki
   kelimeler geçen repolar (yetişkin içerik, kumar, korsan yazılım, keylogger, DRM
   kırma, "jailbreak"/prompt-bypass repoları) listeye alınmaz. Liste `config.py` içinde
@@ -257,7 +291,7 @@ Yayın artefaktı depo köküdür; bu yüzden mevcut ana sayfa ve `tracekit/` de
 
 ---
 
-## 9. Test verisi
+## 10. Test verisi
 
 `trending/data/sample.json` tamamen **uydurma** repolardan oluşan bir fixture'dır
 (`"sample": true`). `build_site.py --sample` ile kullanıldığında sayfada "örnek veri"

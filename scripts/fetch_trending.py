@@ -25,6 +25,7 @@ from typing import Any
 import requests
 
 import config
+import readme_parse
 
 log = logging.getLogger("fetch")
 
@@ -76,12 +77,16 @@ def _rate_limit_wait(response: requests.Response) -> float:
     return min(10.0, config.MAX_RATE_LIMIT_WAIT)
 
 
-def github_get(
+def github_get_response(
     session: requests.Session,
     url: str,
     params: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """GET isteği atar; ağ hatalarında üstel beklemeyle yeniden dener."""
+) -> requests.Response:
+    """GET isteği atar; ağ hatalarında üstel beklemeyle yeniden dener.
+
+    Sayfalama başlıklarına (Link) ihtiyaç duyan sayaçlar için yanıtın
+    kendisini döndürür.
+    """
     last_error = ""
     for attempt in range(1, config.RETRY_ATTEMPTS + 1):
         try:
@@ -95,7 +100,7 @@ def github_get(
             continue
 
         if response.status_code == 200:
-            return response.json()
+            return response
 
         if response.status_code in (403, 429) and attempt < config.RETRY_ATTEMPTS:
             wait = _rate_limit_wait(response)
@@ -114,6 +119,41 @@ def github_get(
         raise GitHubError(f"{url} → HTTP {response.status_code}: {response.text[:200]}")
 
     raise GitHubError(f"{url} → {config.RETRY_ATTEMPTS} denemede başarısız: {last_error}")
+
+
+def github_get(
+    session: requests.Session,
+    url: str,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """JSON döndüren sarmalayıcı."""
+    return github_get_response(session, url, params).json()
+
+
+def count_from_pagination(response: requests.Response) -> int | None:
+    """Link başlığındaki rel="last" sayfasından toplam kayıt sayısını çıkarır."""
+    link = response.headers.get("Link") or ""
+    if not link:
+        try:
+            data = response.json()
+        except ValueError:
+            return None
+        return len(data) if isinstance(data, list) else None
+
+    last_page = None
+    for part in link.split(","):
+        if 'rel="last"' in part:
+            match = re.search(r"[?&]page=(\d+)", part)
+            if match:
+                last_page = int(match.group(1))
+    if last_page is None:
+        return None
+
+    per_page = 1
+    match = re.search(r"[?&]per_page=(\d+)", response.url)
+    if match:
+        per_page = int(match.group(1))
+    return (last_page - 1) * per_page + 1
 
 
 # ---------------------------------------------------------------------------
@@ -157,10 +197,87 @@ def fetch_readme(session: requests.Session, full_name: str) -> str:
     return decode_readme(payload)
 
 
-def normalize_repo(item: dict[str, Any], readme: str) -> dict[str, Any]:
+def fetch_repo_meta(session: requests.Session, full_name: str) -> dict[str, Any]:
+    """Repo detayı: izleyici, boyut, varsayılan dal, açık issue sayısı."""
+    return github_get(session, f"{config.GITHUB_API}/repos/{full_name}")
+
+
+def fetch_latest_release(session: requests.Session, full_name: str) -> dict[str, Any] | None:
+    """Son sürüm bilgisi; sürüm yoksa None."""
+    try:
+        return github_get(session, f"{config.GITHUB_API}/repos/{full_name}/releases/latest")
+    except GitHubError:
+        return None
+
+
+def fetch_commit_count(session: requests.Session, full_name: str, branch: str) -> int | None:
+    """Commit sayısını sayfalama başlığından hesaplar."""
+    try:
+        response = github_get_response(
+            session,
+            f"{config.GITHUB_API}/repos/{full_name}/commits",
+            params={"per_page": 1, "sha": branch or "HEAD"},
+        )
+    except GitHubError:
+        return None
+    return count_from_pagination(response)
+
+
+def fetch_contributor_count(session: requests.Session, full_name: str) -> int | None:
+    """Katkıcı sayısını sayfalama başlığından hesaplar."""
+    try:
+        response = github_get_response(
+            session,
+            f"{config.GITHUB_API}/repos/{full_name}/contributors",
+            params={"per_page": 1, "anon": 1},
+        )
+    except GitHubError:
+        return None
+    return count_from_pagination(response)
+
+
+def enrich_repo(session: requests.Session, item: dict[str, Any]) -> dict[str, Any]:
+    """Kart için ek verileri toplar. Her çağrı kendi hatasını yutar."""
+    full_name = item.get("full_name", "")
+    branch = item.get("default_branch") or ""
+
+    meta: dict[str, Any] = {}
+    try:
+        meta = fetch_repo_meta(session, full_name)
+    except GitHubError as exc:
+        log.info("Repo detayı alınamadı (%s): %s", full_name, exc)
+
+    release = fetch_latest_release(session, full_name)
+    branch = branch or meta.get("default_branch", "")
+
+    contributors = fetch_contributor_count(session, full_name)
+    commits = fetch_commit_count(session, full_name, branch)
+
+    return {
+        "watchers": meta.get("subscribers_count") or item.get("watchers_count") or 0,
+        "open_issues": meta.get("open_issues_count", item.get("open_issues_count") or 0),
+        "size_kb": meta.get("size", item.get("size") or 0),
+        "default_branch": branch,
+        "topics": meta.get("topics") or item.get("topics") or [],
+        "license": ((meta.get("license") or {}).get("spdx_id")
+                    or (item.get("license") or {}).get("spdx_id") or ""),
+        "homepage": meta.get("homepage") or item.get("homepage") or "",
+        "contributors": contributors,
+        "commits": commits,
+        "release": {
+            "tag": release.get("tag_name"),
+            "url": release.get("html_url"),
+            "published_at": release.get("published_at"),
+        } if release else None,
+    }
+
+
+def normalize_repo(item: dict[str, Any], readme: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     """API yanıtını sitede kullanacağımız sade şemaya dönüştürür."""
     license_info = item.get("license") or {}
     owner = (item.get("owner") or {}).get("login", "")
+    extra = extra or {}
+    readme_fields = readme_parse.parse_readme(readme)
     return {
         "full_name": item.get("full_name", ""),
         "name": item.get("name", ""),
@@ -170,11 +287,23 @@ def normalize_repo(item: dict[str, Any], readme: str) -> dict[str, Any]:
         "language": item.get("language") or "",
         "stars": int(item.get("stargazers_count") or 0),
         "forks": int(item.get("forks_count") or 0),
-        "topics": item.get("topics") or [],
-        "license": license_info.get("spdx_id") or "",
+        "topics": extra.get("topics") or item.get("topics") or [],
+        "license": extra.get("license") or license_info.get("spdx_id") or "",
         "created_at": item.get("created_at") or "",
         "pushed_at": item.get("pushed_at") or "",
-        "homepage": item.get("homepage") or "",
+        "homepage": extra.get("homepage") or item.get("homepage") or "",
+        # --- zenginleştirilmiş alanlar ---
+        "watchers": int(extra.get("watchers") or 0),
+        "open_issues": int(extra.get("open_issues") or 0),
+        "size_kb": int(extra.get("size_kb") or 0),
+        "contributors": extra.get("contributors"),
+        "commits": extra.get("commits"),
+        "release": extra.get("release"),
+        # --- README'den çıkarılanlar (LLM'siz) ---
+        "blurb": readme_fields.get("blurb", ""),
+        "install": readme_fields.get("install", ""),
+        "features": readme_fields.get("features", []),
+        "requirements": readme_fields.get("requirements", []),
         "readme": readme,
         "summary_tr": "",
         "summary_source": "pending",
@@ -241,7 +370,8 @@ def collect(
         full_name = item.get("full_name", "?")
         try:
             readme = fetch_readme(session, full_name)
-            repos.append(normalize_repo(item, readme))
+            extra = enrich_repo(session, item)
+            repos.append(normalize_repo(item, readme, extra))
             log.info("[%s/%s] %s", index, len(selected), full_name)
         except Exception as exc:  # noqa: BLE001 — tek repo tüm işi bozmasın
             log.error("[%s/%s] %s işlenemedi: %s", index, len(selected), full_name, exc)

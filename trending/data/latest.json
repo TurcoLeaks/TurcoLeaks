@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T22:44:59Z",
+  "generated_at": "2026-12-25T22:50:05Z",
   "date": "2026-12-25",
   "sample": false,
   "query": {
@@ -17,7 +17,7 @@
   },
   "stats": {
     "repo_count": 25,
-    "total_stars": 58082,
+    "total_stars": 58103,
     "languages": {
       "Diğer": 6,
       "Go": 2,
@@ -28,6 +28,18 @@
       "HTML": 1,
       "C": 1,
       "JavaScript": 1
+    },
+    "categories": {
+      "Yapay zekâ": 12,
+      "Web & frontend": 1,
+      "Masaüstü uygulaması": 3,
+      "Diğer": 3,
+      "Ağ & sistem": 1,
+      "CLI & terminal": 1,
+      "DevOps & altyapı": 1,
+      "Mobil": 1,
+      "Güvenlik": 1,
+      "Oyun": 1
     }
   },
   "repos": [
@@ -38,13 +50,27 @@
       "html_url": "https://github.com/the-shop/mitnc",
       "description": "MIT + NO CLAUDE License (MITNC-1.0): MIT-style permissive terms for everyone except Anthropic, PBC",
       "language": "",
-      "stars": 24684,
+      "stars": 24685,
       "forks": 693,
       "topics": [],
       "license": "NOASSERTION",
       "created_at": "2026-12-19T13:24:49Z",
       "pushed_at": "2026-12-24T14:35:25Z",
       "homepage": "",
+      "watchers": 69,
+      "open_issues": 199,
+      "size_kb": 13,
+      "contributors": 2,
+      "commits": 3,
+      "release": {
+        "tag": "v1.1",
+        "url": "https://github.com/the-shop/mitnc/releases/tag/v1.1",
+        "published_at": "2026-12-24T14:35:45Z"
+      },
+      "blurb": "NC means No Capture — NOT Creative Commons NonCommercial. Commercial use, forks, and resale are 100% free for everyone who is not an Excluded Party.",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -56,12 +82,24 @@
       "description": "AI agent harness and the GUI client for herdr on macOS, Windows, Linux, iPhone and Android",
       "language": "Go",
       "stars": 4766,
-      "forks": 781,
+      "forks": 782,
       "topics": [],
       "license": "MIT",
       "created_at": "2026-12-24T12:09:19Z",
       "pushed_at": "2026-12-25T22:43:36Z",
       "homepage": "https://alma.now",
+      "watchers": 5,
+      "open_issues": 188,
+      "size_kb": 407531,
+      "contributors": 4,
+      "commits": 15183,
+      "release": null,
+      "blurb": "Alma is an AI agent harness and the GUI client for herdr on macOS, Windows, Linux, iPhone and Android. It shows every Claude Code, Codex and pi agent as a chat, tells you which one needs you, and lets you answer from your desk or your phone. It also has its own agent with every major model provider, skills, MCP, a bui…",
+      "install": "pnpm install\npnpm build:server\ncd desktop-native && go run .",
+      "features": [],
+      "requirements": [
+        "Node 22+"
+      ],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -72,13 +110,23 @@
       "html_url": "https://github.com/21ar/open-ui",
       "description": "A curated collection of real-world UI interactions, motion patterns, and design guides for designers and developers.",
       "language": "Python",
-      "stars": 4589,
+      "stars": 4592,
       "forks": 475,
       "topics": [],
       "license": "",
       "created_at": "2026-12-21T06:15:06Z",
       "pushed_at": "2026-12-24T03:59:24Z",
       "homepage": "https://openui.lol/",
+      "watchers": 11,
+      "open_issues": 4,
+      "size_kb": 5255030,
+      "contributors": 4,
+      "commits": 14,
+      "release": null,
+      "blurb": "Open UI is a library of 2,400+ UI interactions from 500+ apps for designers and AI agents. Watch how real interfaces respond to a tap, swipe, or drag, then use the accompanying DESIGN.md guide to adapt the pattern to your project.",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -96,6 +144,25 @@
       "created_at": "2026-12-19T22:45:06Z",
       "pushed_at": "2026-12-25T22:15:35Z",
       "homepage": "https://skyfallmac.github.io/",
+      "watchers": 8,
+      "open_issues": 49,
+      "size_kb": 24544,
+      "contributors": 18,
+      "commits": 436,
+      "release": {
+        "tag": "v0.4.0",
+        "url": "https://github.com/PycKamil/skyfall/releases/tag/v0.4.0",
+        "published_at": "2026-12-25T22:18:31Z"
+      },
+      "blurb": "A local-first computer-use agent for macOS. Tell your Mac what to do. Skyfall reads the screen, plans locally, and shows you the next action.",
+      "install": "",
+      "features": [
+        "Run planning and screen understanding through models installed on this Mac;",
+        "Keep screen frames, prompts, transcripts and action logs on the Mac.",
+        "Never call a hosted model API or accept a non-loopback inference endpoint.",
+        "Ask before acting: no mouse or keyboard event reaches an app the"
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -106,13 +173,31 @@
       "html_url": "https://github.com/fursonek/smooth",
       "description": "A bar, home panel, Start and window switcher for Windows 11, written in Rust",
       "language": "Rust",
-      "stars": 2518,
-      "forks": 218,
+      "stars": 2532,
+      "forks": 219,
       "topics": [],
       "license": "GPL-3.0",
       "created_at": "2026-12-24T22:29:12Z",
-      "pushed_at": "2026-12-25T22:44:37Z",
+      "pushed_at": "2026-12-25T22:48:08Z",
       "homepage": "",
+      "watchers": 16,
+      "open_issues": 192,
+      "size_kb": 4806,
+      "contributors": 26,
+      "commits": 73,
+      "release": {
+        "tag": "v0.5.0",
+        "url": "https://github.com/fursonek/smooth/releases/tag/v0.5.0",
+        "published_at": "2026-12-25T22:44:03Z"
+      },
+      "blurb": "Smooth takes the place of the taskbar, the Start menu, Alt+Tab and the quick settings. It is one native program written in Rust, drawn by the compositor that Windows itself uses. No browser engine, no background service, no account.",
+      "install": "",
+      "features": [
+        "player with seeking, timer and focus mode;",
+        "stash: the last things you copied, and files you dropped on the pill, ready to be dragged out again into any program;",
+        "to-do list, notifications, calendar. “Dentist at 3 pm tomorrow” is enough to add an event."
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -141,6 +226,24 @@
       "created_at": "2026-12-19T21:14:14Z",
       "pushed_at": "2026-12-24T22:58:28Z",
       "homepage": "https://pretrainindex.org",
+      "watchers": 3,
+      "open_issues": 3,
+      "size_kb": 3428,
+      "contributors": 8,
+      "commits": 75,
+      "release": {
+        "tag": "v0.7.1",
+        "url": "https://github.com/Sudhendra/pretrain-index/releases/tag/v0.7.1",
+        "published_at": "2026-12-23T23:25:05Z"
+      },
+      "blurb": "Live: https://pretrainindex.org · Scalar API Docs: /docs/ · Remote MCP: https://pretrainindex.org/mcp · HF Dataset: Sudhendra/pretrain-index · Codeberg Mirror: Sudhendra/pretrain-index · Agent Playbook: /AGENTS.md",
+      "install": "",
+      "features": [
+        "14 symptom-driven triage & engineering playbooks",
+        "17 active frontier open problems & expired-bottleneck hypotheses",
+        "1,121 live-verified canonicalized primary sources (npm run verify:sources, browseable in SOURCES.md or /api/v1/sources)"
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -163,6 +266,22 @@
       "created_at": "2026-12-19T18:23:00Z",
       "pushed_at": "2026-12-20T10:27:21Z",
       "homepage": "https://x.com/RitOnchain",
+      "watchers": 12,
+      "open_issues": 8,
+      "size_kb": 683,
+      "contributors": 1,
+      "commits": 11,
+      "release": null,
+      "blurb": "A lightweight, self-hosted, open-source alternative to TradingView, written in Anthropic's Rattle.",
+      "install": "",
+      "features": [
+        "No dependencies. No npm, no CDN, no framework, no database. Rattle has no package manager, so the server uses only Rattle's own standard library.",
+        "Fast. On the author's own 32 GB x86-64 Linux machine, the Rattle build ran about 10× faster than Rust.",
+        "Checked by a machine. Rattle proves the code memory-safe down to the x86-64 executabl"
+      ],
+      "requirements": [
+        "Docker"
+      ],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -186,6 +305,23 @@
       "created_at": "2026-12-24T01:17:11Z",
       "pushed_at": "2026-12-24T20:35:06Z",
       "homepage": "",
+      "watchers": 1,
+      "open_issues": 1,
+      "size_kb": 35,
+      "contributors": 1,
+      "commits": 2,
+      "release": null,
+      "blurb": "Ship it, hold it, or roll it back. A Claude Code skill that makes paywall and pricing decisions for subscription apps, and shows the money behind them.",
+      "install": "git clone https://github.com/adaptyteam/paywall-expert ~/.claude/skills/paywall-expert",
+      "features": [
+        "Net revenue per user wins, not conversion.",
+        "The math is scripted. Break-even, sample size and significance come from scripts/pw.py, not from the model's head.",
+        "Evidence is graded. Advice backed by A/B tests is kept apart from what is merely common.",
+        "Small samples get a HOLD, however good they look."
+      ],
+      "requirements": [
+        "Python 3.8+"
+      ],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -203,6 +339,16 @@
       "created_at": "2026-12-21T10:00:52Z",
       "pushed_at": "2026-12-22T05:55:05Z",
       "homepage": "",
+      "watchers": 21,
+      "open_issues": 1,
+      "size_kb": 9550,
+      "contributors": 1,
+      "commits": 113,
+      "release": null,
+      "blurb": "How small can an LTE base station be if all you want is for one phone to load one web page?",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -231,6 +377,26 @@
       "created_at": "2026-12-22T00:14:01Z",
       "pushed_at": "2026-12-25T19:48:46Z",
       "homepage": "https://khang99kl.github.io/ai-pentest/",
+      "watchers": 1177,
+      "open_issues": 2,
+      "size_kb": 352,
+      "contributors": 1,
+      "commits": 44,
+      "release": {
+        "tag": "v3.4.2",
+        "url": "https://github.com/khang99kl/ai-pentest/releases/tag/v3.4.2",
+        "published_at": "2026-12-22T03:42:54Z"
+      },
+      "blurb": "🔥 最强 AI渗透 · Web 安全评估 — 自测 100% 通过 · 实时最新版 + 内测版（免费）",
+      "install": "pip install -r requirements.txt\npython shopsec.py --cli https://your-authorized-target.example --preset standard --no-feeds --out report.json",
+      "features": [
+        "一站式覆盖：被动检查 / SPA·JS AST / 参数 fuzzing / OpenAPI / 越权 / XSS·DOMXSS / OAuth / 竞态 / WS / 缓存 / 限速 / 账号池 全链路",
+        "验证与重放：自带 verify/replay 模块，误报可复核",
+        "报告齐全：HTML / JSON / DOCX / SARIF / PDF 一次导出",
+        "实时最新版：主线每日推送，Releases 永远最新（v3.4.2 → 滚动）",
+        "内测版（免费）：更强预置 + 私有探针集，群内成员可试用；公开版同样可用"
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -264,6 +430,20 @@
       "created_at": "2026-12-20T16:38:28Z",
       "pushed_at": "2026-12-25T11:13:13Z",
       "homepage": "https://skyphone.dev",
+      "watchers": 2,
+      "open_issues": 11,
+      "size_kb": 14416,
+      "contributors": 8,
+      "commits": 142,
+      "release": {
+        "tag": "v0.3.2",
+        "url": "https://github.com/qybaihe/skyphone/releases/tag/v0.3.2",
+        "published_at": "2026-12-25T09:26:37Z"
+      },
+      "blurb": "English · 简体中文 · 日本語 · 한국어 · Deutsch · Español · Français · Русский",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -289,6 +469,20 @@
       "created_at": "2026-12-20T07:32:49Z",
       "pushed_at": "2026-12-25T10:58:36Z",
       "homepage": "https://sujalx77.github.io/Rustyrar/",
+      "watchers": 8,
+      "open_issues": 8,
+      "size_kb": 670,
+      "contributors": 6,
+      "commits": 49,
+      "release": {
+        "tag": "v0.3.13",
+        "url": "https://github.com/Sujalx77/Rustyrar/releases/tag/v0.3.13",
+        "published_at": "2026-12-25T11:24:11Z"
+      },
+      "blurb": "Written in Rust. Build the native Linux app.",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -319,6 +513,20 @@
       "created_at": "2026-12-20T12:23:43Z",
       "pushed_at": "2026-12-24T15:41:25Z",
       "homepage": "https://pcp.cx/",
+      "watchers": 5,
+      "open_issues": 4,
+      "size_kb": 6155,
+      "contributors": 4,
+      "commits": 27,
+      "release": {
+        "tag": "v0.5.10",
+        "url": "https://github.com/thom-heinrich/piratecontextprotocol/releases/tag/v0.5.10",
+        "published_at": "2026-12-24T09:57:33Z"
+      },
+      "blurb": "All you need is a link to connect any internet-enabled LLM to anything you control.",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -340,6 +548,27 @@
       "created_at": "2026-12-21T00:55:36Z",
       "pushed_at": "2026-12-24T22:39:18Z",
       "homepage": "https://webxtract.taekim.dev",
+      "watchers": 920,
+      "open_issues": 4,
+      "size_kb": 10973,
+      "contributors": 2,
+      "commits": 109,
+      "release": {
+        "tag": "v0.0.7",
+        "url": "https://github.com/taehnkim/webxtract/releases/tag/v0.0.7",
+        "published_at": "2026-12-24T20:03:47Z"
+      },
+      "blurb": "Extract article metadata, text and Markdown from raw HTML. JavaScript · Zero runtime dependencies · Node and browser bundles under 100 KB gzipped.",
+      "install": "npm install webxtract",
+      "features": [
+        "More complete article text, especially on Chinese pages and pages with long menus.",
+        "Better Markdown for images and captions. Exact matches rose from 207 to 236 on 250 Defuddle fixtures.",
+        "Optional YAML metadata with { formats: ['markdown'], frontmatter: true }.",
+        "Fewer product pages labeled as articles, down from 748 to 466 on a 986-page test."
+      ],
+      "requirements": [
+        "Node 20+"
+      ],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -350,13 +579,33 @@
       "html_url": "https://github.com/Symbolia-Assurance/hybrid-cls-v2",
       "description": "Efficient KV-Cache & Fast-Weight Prefill for coding and language",
       "language": "Python",
-      "stars": 905,
+      "stars": 906,
       "forks": 85,
       "topics": [],
       "license": "NOASSERTION",
       "created_at": "2026-12-25T01:54:16Z",
       "pushed_at": "2026-12-25T12:06:57Z",
       "homepage": "",
+      "watchers": 3,
+      "open_issues": 3,
+      "size_kb": 11954,
+      "contributors": 2,
+      "commits": 10,
+      "release": {
+        "tag": "v0.5.0",
+        "url": "https://github.com/Symbolia-Assurance/hybrid-cls-v2/releases/tag/v0.5.0",
+        "published_at": "2026-12-25T12:07:02Z"
+      },
+      "blurb": "Implementation Paper: Compiled PDF (paper.pdf) · Markdown (paper/PAPER.md) · LaTeX Source (paper/paper.tex) · High-Res Figures (assets/)",
+      "install": "",
+      "features": [
+        "a trust-region-bounded fast-weight Neocortex (≥ 90% of budget B),",
+        "a 3-Regime Ambient Noise Gate, and",
+        "a calibrated fail-closed Whole-Symbol SPILL Boundary past the Shannon capacity cliff L."
+      ],
+      "requirements": [
+        "Python 3.10+"
+      ],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -374,6 +623,16 @@
       "created_at": "2026-12-20T11:23:33Z",
       "pushed_at": "2026-12-20T19:27:11Z",
       "homepage": "",
+      "watchers": 3,
+      "open_issues": 6,
+      "size_kb": 0,
+      "contributors": 1,
+      "commits": 1,
+      "release": null,
+      "blurb": "",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -384,7 +643,7 @@
       "html_url": "https://github.com/erfanzar/inferrax",
       "description": "Independent Rust + Metal 4.1 LLM inference and serving engine for Apple Silicon — runs 95B MoE models in ~23 GiB RAM",
       "language": "Rust",
-      "stars": 793,
+      "stars": 794,
       "forks": 59,
       "topics": [
         "anthropic-api",
@@ -403,6 +662,22 @@
       "created_at": "2026-12-22T23:17:36Z",
       "pushed_at": "2026-12-23T19:35:01Z",
       "homepage": "",
+      "watchers": 4,
+      "open_issues": 22,
+      "size_kb": 7489,
+      "contributors": 1,
+      "commits": 13,
+      "release": {
+        "tag": "v0.1.0",
+        "url": "https://github.com/erfanzar/inferrax/releases/tag/v0.1.0",
+        "published_at": "2026-12-23T15:04:49Z"
+      },
+      "blurb": "Inferrax is an inference-only LLM engine and OpenAI/Anthropic server built from scratch in Rust and Metal 4.1. It reads MLX SafeTensors checkpoints directly via read-only mmap — without Python, the MLX runtime, or llama.cpp — and hosts 95B-A7B MoE models in 23 GiB of unified memory.",
+      "install": "cargo build --release --locked",
+      "features": [
+        "Route-only prefill + overlapped I/O: a 0.8 ms Metal router dispatch selects the exact topk expert IDs, launching multi-threaded storage reads for only m"
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -431,6 +706,20 @@
       "created_at": "2026-12-22T08:07:57Z",
       "pushed_at": "2026-12-25T20:34:01Z",
       "homepage": "https://pawmuse.feixucoffee.xyz",
+      "watchers": 30,
+      "open_issues": 0,
+      "size_kb": 7841,
+      "contributors": 1,
+      "commits": 22,
+      "release": {
+        "tag": "v2.2.1",
+        "url": "https://github.com/ConnorAILaurent/PawMuse/releases/tag/v2.2.1",
+        "published_at": "2026-12-25T20:34:02Z"
+      },
+      "blurb": "🎬 观看 / 下载官方有声宣传片（1080p MP4）",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -454,6 +743,24 @@
       "created_at": "2026-12-23T07:48:23Z",
       "pushed_at": "2026-12-24T06:25:40Z",
       "homepage": "https://homelab-os.yizhe.me",
+      "watchers": 1,
+      "open_issues": 8,
+      "size_kb": 2758,
+      "contributors": 1,
+      "commits": 3,
+      "release": null,
+      "blurb": "跑在 OpenWrt 家用网关上的控制台：看清每台设备在做什么，随手管控，改网络也不会把自己锁在外面。一个 Go 程序加一套网页，不需要外部数据库，也不需要云账号。",
+      "install": "",
+      "features": [
+        "网络：各网口和设备的实时网速、延迟、Wi-Fi、拓扑、户型图，以及回看发生过什么的时光机",
+        "设备管控：暂停上网、限速、每周排期、每日配额，由网关的 nftables 执行",
+        "代理：Mihomo 策略组、节点测速、按设备和国家统计流量，可选自动切换出口",
+        "测速：外网、内网、代理，带历史",
+        "存储与容器：磁盘健康、文件、Samba、Docker"
+      ],
+      "requirements": [
+        "Docker"
+      ],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -464,13 +771,29 @@
       "html_url": "https://github.com/cihataykas/talktofit-3d-exercises",
       "description": "680 exercises in 3D on a male and a female body, with players for the web, iPhone and Android.",
       "language": "Python",
-      "stars": 649,
-      "forks": 89,
+      "stars": 650,
+      "forks": 90,
       "topics": [],
       "license": "MIT",
       "created_at": "2026-12-23T12:08:43Z",
       "pushed_at": "2026-12-24T10:00:00Z",
       "homepage": "https://cihataykas.github.io/talktofit-3d-exercises/",
+      "watchers": 2,
+      "open_issues": 2,
+      "size_kb": 149088,
+      "contributors": 1,
+      "commits": 1,
+      "release": {
+        "tag": "v2.0.0",
+        "url": "https://github.com/cihataykas/talktofit-3d-exercises/releases/tag/v2.0.0",
+        "published_at": "2026-12-24T09:59:52Z"
+      },
+      "blurb": "680 exercises in 3D, on a male and a female body, with players for the web, iPhone and Android.",
+      "install": "npm install\nnpm run dev",
+      "features": [],
+      "requirements": [
+        "Node 22+"
+      ],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -488,6 +811,16 @@
       "created_at": "2026-12-22T22:20:32Z",
       "pushed_at": "2026-12-24T14:49:39Z",
       "homepage": "https://slopsans.context.dev",
+      "watchers": 2,
+      "open_issues": 4,
+      "size_kb": 87536,
+      "contributors": 1,
+      "commits": 11,
+      "release": null,
+      "blurb": "A font that underlines AI clichés as you type. Paste a draft, spot the stock phrases, and decide what sounds like you.",
+      "install": "",
+      "features": [],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -510,6 +843,22 @@
       "created_at": "2026-12-24T18:50:15Z",
       "pushed_at": "2026-12-24T18:51:32Z",
       "homepage": "",
+      "watchers": 626,
+      "open_issues": 0,
+      "size_kb": 142,
+      "contributors": 1,
+      "commits": 3,
+      "release": null,
+      "blurb": "&#80;&#X200B;&#097;&#X200B;s&#X73;w&#x200b;&#X6F;&#8203;r&zwnj;&#0100; &#0102;&#x6f;&zwnj;r &#X74;&#X68;&#x200b;e &#097;&#0114;&#99;h&#x69;&#8203;v&#X65;: &#X32;&#x30;&#50;&#54;",
+      "install": "",
+      "features": [
+        "The same archive runs on English and non-English Windows editions.",
+        "Internet is not required for the program itself to run.",
+        "Each newer build shows up inside a newer archive.",
+        "After extraction, you can move that folder.",
+        "Move that extracted folder to a different path."
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -548,6 +897,26 @@
       "created_at": "2026-12-21T11:48:14Z",
       "pushed_at": "2026-12-25T10:15:30Z",
       "homepage": "https://getmadify.github.io",
+      "watchers": 2,
+      "open_issues": 19,
+      "size_kb": 4316,
+      "contributors": 1,
+      "commits": 22,
+      "release": {
+        "tag": "v1.2.2",
+        "url": "https://github.com/madriztra/Madify/releases/tag/v1.2.2",
+        "published_at": "2026-12-25T10:15:30Z"
+      },
+      "blurb": "&nbsp;·&nbsp; Bahasa Indonesia",
+      "install": "",
+      "features": [
+        "12 themes that recolor the whole window, with dark mode, AMOLED black, and a soft light mode",
+        "6 built-in wallpapers, or your own image",
+        "Downloads with real speed, time left, pause, resume, and a folder of your choice",
+        "Media downloads for direct video and audio files and HLS streams (not YouTube or DRM-protected media)",
+        "Encrypted DNS: Google, Cloudflare, Quad9, Ad"
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -576,6 +945,23 @@
       "created_at": "2026-12-20T20:36:23Z",
       "pushed_at": "2026-12-24T19:04:46Z",
       "homepage": "",
+      "watchers": 599,
+      "open_issues": 0,
+      "size_kb": 469,
+      "contributors": 1,
+      "commits": 7,
+      "release": {
+        "tag": "v1.2.1",
+        "url": "https://github.com/cicinauramaya/NemesIIS-Mitigation/releases/tag/v1.2.1",
+        "published_at": "2026-12-20T20:43:24Z"
+      },
+      "blurb": "Plain-text, auditable PowerShell toolkit to audit IIS/ASP.NET exposure, apply temporary Request Filtering mitigations, and automate post-patch machineKey rotation for NemesIIS (CVE-2026-142748 / CVE-2026-105519).",
+      "install": "git clone https://github.com/cicinauramaya/NemesIIS-Mitigation/tree/main\ncd NemesIIS-Mitigation",
+      "features": [
+        "Target: Windows Server 2016–2025 (IIS / .NET Framework 3.5, 4.6.2–4.8.1)",
+        "Runtime: PowerShell 5.1+ (Zero external dependencies)"
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     },
@@ -593,6 +979,26 @@
       "created_at": "2026-12-23T07:20:41Z",
       "pushed_at": "2026-12-25T18:11:14Z",
       "homepage": "https://buymeacoffee.com/zidhuxd",
+      "watchers": 2,
+      "open_issues": 0,
+      "size_kb": 5720,
+      "contributors": 1,
+      "commits": 22,
+      "release": {
+        "tag": "v2.0.1",
+        "url": "https://github.com/zidhuship/silvex/releases/tag/v2.0.1",
+        "published_at": "2026-12-25T18:11:14Z"
+      },
+      "blurb": "Silvex installs its own engine, tunes the picture for your Mac and starts your own game.",
+      "install": "",
+      "features": [
+        "2x, 3x and 4x frame generation. Pick how many frames to show for each one the game renders, and a frame rate from 20 to 60.",
+        "Sharp on the whole screen. Apple's MetalFX enlarges the game to 1080p, then to every pixel of your display.",
+        "Steady sound. The sound is mixed on a thread of its own, so it keeps its pace on a warm Mac too.",
+        "Every shader before you play. Silvex can build all of them first, with a progress bar and a Skip button, so they do not interrupt the game later.",
+        "The engine is included. The 50 MB download holds everything. It installs by itself in about a minute, with a progress bar."
+      ],
+      "requirements": [],
       "summary_tr": "",
       "summary_source": "github"
     }
