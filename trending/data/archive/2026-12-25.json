@@ -1,18 +1,18 @@
 {
   "date": "2026-12-25",
-  "generated_at": "2026-12-25T22:50:05Z",
+  "generated_at": "2026-12-25T22:51:49Z",
   "repos": [
     {
       "full_name": "the-shop/mitnc",
       "html_url": "https://github.com/the-shop/mitnc",
       "language": "",
-      "stars": 24685
+      "stars": 24686
     },
     {
       "full_name": "yetone/alma",
       "html_url": "https://github.com/yetone/alma",
       "language": "Go",
-      "stars": 4766
+      "stars": 4768
     },
     {
       "full_name": "21ar/open-ui",
@@ -30,7 +30,7 @@
       "full_name": "fursonek/smooth",
       "html_url": "https://github.com/fursonek/smooth",
       "language": "Rust",
-      "stars": 2532
+      "stars": 2533
     },
     {
       "full_name": "Sudhendra/pretrain-index",
@@ -90,7 +90,7 @@
       "full_name": "Symbolia-Assurance/hybrid-cls-v2",
       "html_url": "https://github.com/Symbolia-Assurance/hybrid-cls-v2",
       "language": "Python",
-      "stars": 906
+      "stars": 905
     },
     {
       "full_name": "LEXUGE/robotic",
