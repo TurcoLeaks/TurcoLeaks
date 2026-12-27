@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="TurcoLeaks Araçlar — tarayıcıda çalışan, tamamen ücretsiz araçlar: Hide Link (forum hide etiketi) ve Dosya Damgala (görsellere filigran). Dosyalarınız hiçbir yere yüklenmez.">
+  <title>TurcoLeaks Araçlar — Hide Link &amp; Dosya Damgala</title>
+  <link rel="icon" href="../assets/turcoleaks-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../" aria-label="TurcoLeaks ana sayfa">
+      <img class="brand-logo" src="../assets/turcoleaks-logo.svg" alt="TurcoLeaks">
+      <span class="brand-badge">Araçlar</span>
+    </a>
+    <p class="tagline">Tarayıcıda çalışan, %100 ücretsiz araçlar. Dosyaların hiçbir yere yüklenmez.</p>
+  </header>
+
+  <main class="layout">
+    <nav class="tabs" role="tablist" aria-label="Araçlar">
+      <button class="tab is-active" id="tab-hide" role="tab" aria-selected="true" aria-controls="panel-hide">🔗 Hide Link</button>
+      <button class="tab" id="tab-stamp" role="tab" aria-selected="false" aria-controls="panel-stamp">💧 Dosya Damgala</button>
+    </nav>
+
+    <!-- ============ PANEL 1: HIDE LINK ============ -->
+    <section class="panel" id="panel-hide" role="tabpanel" aria-labelledby="tab-hide">
+      <h1 class="panel-title">Hide Link</h1>
+      <p class="panel-desc">Linkini yapıştır, foruma göre hazır hide etiketini al. ETİKET varsayılan olarak linkin kendisidir; istersen <strong>GO TO LINK</strong> yazdır.</p>
+
+      <div class="field">
+        <label for="linkInput">Link</label>
+        <input type="text" id="linkInput" inputmode="url" autocomplete="off"
+               autocapitalize="off" spellcheck="false"
+               placeholder="https://ornek.com/gizli-sayfa">
+        <p class="field-error" id="linkError" role="alert" hidden>⚠️ Geçersiz link. <code>http://</code> veya <code>https://</code> ile başlamalı ve boşluk içermemeli.</p>
+      </div>
+
+      <label class="check" for="goToLink">
+        <input type="checkbox" id="goToLink">
+        <span>ETİKET yerine <strong>GO TO LINK</strong> yaz</span>
+      </label>
+
+      <div class="outputs">
+        <div class="output-block">
+          <div class="output-head">
+            <label for="outA">A Forum</label>
+            <button class="btn btn-small copy-btn" type="button" data-target="outA">Kopyala</button>
+          </div>
+          <textarea id="outA" class="output-text" readonly rows="3" placeholder="Çıktı burada görünür"></textarea>
+          <span class="copy-feedback" id="feedback-outA" role="status"></span>
+        </div>
+
+        <div class="output-block">
+          <div class="output-head">
+            <label for="outB">B Forum</label>
+            <button class="btn btn-small copy-btn" type="button" data-target="outB">Kopyala</button>
+          </div>
+          <textarea id="outB" class="output-text" readonly rows="3" placeholder="Çıktı burada görünür"></textarea>
+          <span class="copy-feedback" id="feedback-outB" role="status"></span>
+        </div>
+      </div>
+
+      <details class="note">
+        <summary>Yeni forum nasıl eklenir?</summary>
+        <p>Forum tanımları kodun başındaki <code>FORUMS</code> nesnesinde tek yerde durur. Örneğin <code>c</code> anahtarıyla <code>{ label: 'C Forum', open: '[HIDE]', close: '[/HIDE]' }</code> ekleyip arayüze bir çıktı bloğu koymak yeterli.</p>
+      </details>
+    </section>
+
+    <!-- ============ PANEL 2: DOSYA DAMGALA ============ -->
+    <section class="panel" id="panel-stamp" role="tabpanel" aria-labelledby="tab-stamp" hidden>
+      <h1 class="panel-title">Dosya Damgala</h1>
+      <p class="panel-desc">Görsellerine <strong>@TurcoLeaks</strong> filigranı bas, arşivlerindeki görselleri damgala, kalan her şeyi olduğu gibi koru. <strong>Hiçbir dosya sunucuya yüklenmez</strong>; her şey bu tarayıcıda olur.</p>
+
+      <div id="dropZone" class="drop-zone" role="button" tabindex="0"
+           aria-label="Dosya seç veya buraya sürükle">
+        <span class="drop-icon" aria-hidden="true">📁</span>
+        <span class="drop-main">Dosyaları buraya sürükle ya da <em>tıklayarak seç</em></span>
+        <span class="drop-sub" id="selectionInfo">JPG, PNG, WebP, ZIP, RAR, 7Z ve diğerleri</span>
+        <input type="file" id="fileInput" multiple hidden>
+      </div>
+
+      <div class="settings">
+        <div class="field">
+          <label for="position">Filigran konumu</label>
+          <select id="position">
+            <option value="bottom-right" selected>Sağ alt</option>
+            <option value="bottom-left">Sol alt</option>
+            <option value="top-right">Sağ üst</option>
+            <option value="top-left">Sol üst</option>
+            <option value="center">Orta</option>
+            <option value="tile">Döşeme (çapraz)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sizePct">Boyut (%)</label>
+          <input type="number" id="sizePct" min="1" max="30" step="1" value="5">
+        </div>
+        <div class="field">
+          <label for="opacityPct">Opaklık (%)</label>
+          <input type="number" id="opacityPct" min="10" max="100" step="5" value="70">
+        </div>
+        <div class="field field-wide">
+          <label for="archivePassword">Arşiv şifresi <span class="optional">(sadece şifreli arşiv gerekirse)</span></label>
+          <input type="password" id="archivePassword" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="Şifreli ZIP / RAR / 7Z için">
+        </div>
+      </div>
+
+      <div class="note-box">
+        <p><strong>Bilmen gerekenler</strong></p>
+        <ul>
+          <li>🔒 Dosyalar hiçbir yere <strong>yüklenmez</strong>; işlem tamamen bu tarayıcıda yapılır.</li>
+          <li>🎬 Video filigranı henüz yok — videolar sadece <strong>TurcoLeaks.mp4</strong> diye yeniden adlandırılıp indirilebilir yapılır.</li>
+          <li>🎞️ GIF animasyonu korunamaz (canvas tek kareye düşürür); bu yüzden GIF'ler de sadece yeniden adlandırılır.</li>
+          <li>📦 RAR ve 7Z dosyalarının çıktısı düz <strong>ZIP</strong> olur — RAR üretmek mümkün değil.</li>
+          <li>🗂️ Arşiv içindeki dosya adları ve klasör yapısı <strong>aynen korunur</strong>.</li>
+          <li>⚠️ ZIP, şifreliyse fflate tarafından açılamaz — o zaman anlaşılır bir hata gösterilir.</li>
+        </ul>
+      </div>
+
+      <button class="btn btn-primary" id="processBtn" type="button">💧 Damgala ve hazırla</button>
+
+      <div class="results" id="results" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>TurcoLeaks Araçlar · Ücretsiz ve açık kaynak · <a href="../" rel="noopener">turcoleaks.github.io/TurcoLeaks</a></p>
+  </footer>
+
+  <script>
+    // Sekme geçişi (basit, framework'süz)
+    (function () {
+      var tabs = document.querySelectorAll('.tab');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) {
+            var active = t === tab;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', String(active));
+          });
+          document.querySelectorAll('.panel').forEach(function (p) {
+            p.hidden = p.id !== tab.getAttribute('aria-controls');
+          });
+        });
+      });
+    })();
+  </script>
+  <script type="module" src="hide.js"></script>
+  <script type="module" src="stamp.js"></script>
+</body>
+</html>
