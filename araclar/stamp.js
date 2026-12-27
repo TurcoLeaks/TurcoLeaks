@@ -6,6 +6,7 @@
 // YENİDEN KODLANARAK damgalanır: H.264 + AAC, ses korunur, çıktı her zaman .mp4.
 
 import { unzipSync, Zip, ZipPassThrough, ZipDeflate } from './vendor/fflate.js';
+import { detectMedia, canvasOutExt, MEDIA_EXTS } from './media.js';
 
 // ======= Sabitler (tek yerde) =======
 export const WATERMARK_TEXT = '@TurcoLeaks';
@@ -13,13 +14,16 @@ export const MAX_ARCHIVE_BYTES = 800 * 1024 * 1024; // 800 MB — tarayıcı bel
 export const MAX_PIXELS = 16_000_000;               // iOS canvas sınırı (~16 MP)
 export const FFMPEG_TIMEOUT_MS = 300_000;           // video damgalama 5 dakika sınırsız sürmemeli
 const INCOMPRESSIBLE_EXTS = new Set([
-  'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif',          // zaten sıkışık görseller
-  'mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v', 'mpg', 'mpeg', 'flv', 'wmv', '3gp', // videolar
+  'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', // sıkışık/çözülemeyen görseller
+  'mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v', 'mpg', 'mpeg', 'flv', 'wmv', 'asf', '3gp', '3gpp', // videolar
+  'mts', 'm2ts', 'ts', 'tod', 'mod', 'm2v', 'vob', 'divx', 'mxf', 'f4v', 'rm', 'rmvb', 'ogv', 'dv', 'qt',
   'zip', 'rar', '7z', 'gz', 'bz2', 'xz', 'zst',                  // arşivler
   'mp3', 'flac', 'aac', 'ogg', 'opus', 'woff', 'woff2', 'pdf',   // diğer sıkışık formatlar
 ]);
-const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp']);
-const VIDEO_EXTS = new Set(['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v', 'mpg', 'mpeg', 'flv', 'wmv', '3gp', 'mts']);
+// Tek kaynak: media.js (magic-byte tespiti uzantıya düşmeden önce gelir)
+const IMAGE_EXTS = MEDIA_EXTS.IMAGE_EXTS;
+const VIDEO_EXTS = MEDIA_EXTS.VIDEO_EXTS;
+const MAX_GIF_BYTES = 50 * 1024 * 1024;          // 50 MB üstünde GIF sadece yeniden adlandırılır
 
 // ======= Küçük yardımcılar =======
 export function fileExtension(name) {
@@ -61,6 +65,12 @@ function mimeFromExt(ext) {
     case 'png': return 'image/png';
     case 'webp': return 'image/webp';
     case 'gif': return 'image/gif';
+    case 'bmp': return 'image/bmp';
+    case 'tif': case 'tiff': return 'image/tiff';
+    case 'heic': return 'image/heic';
+    case 'heif': return 'image/heif';
+    case 'avif': return 'image/avif';
+    case 'svg': return 'image/svg+xml';
     default: return 'application/octet-stream';
   }
 }
@@ -106,6 +116,10 @@ async function loadFFmpeg() {
       const base = new URL('./vendor/ffmpeg/', import.meta.url);
       const { FFmpeg } = await import('./vendor/ffmpeg/index.js');
       const ffmpeg = new FFmpeg();
+      // Hata ayıklama için: window.__FFMPEG_DEBUG__ = true yapılırsa ffmpeg günlüğü konsola akar.
+      ffmpeg.on('log', ({ message }) => {
+        if (typeof window !== 'undefined' && window.__FFMPEG_DEBUG__) console.log('[ffmpeg]', message);
+      });
       ffmpeg.on('progress', ({ progress }) => {
         if (progressUpdater) {
           const pct = Math.min(99, Math.max(0, Math.round(Number(progress) * 100)));
@@ -191,7 +205,31 @@ async function watermarkVideo(file, settings) {
   return watermarkVideoBytes(bytes, fileExtension(file.name) || 'mp4', settings);
 }
 
+
+// Animasyonlu GIF → ffmpeg.wasm ile kare kare filigranlanır (animasyon KORUNUR).
+// Tek geçişte split → palettegen → paletteuse. Hata fırlatır; çağıran fallback uygular.
+async function watermarkGifBytes(inputBytes, settings) {
+  const ffmpeg = await loadFFmpeg();
+  const fontBytes = await getFontBytes();
+  await ffmpeg.writeFile('font.ttf', new Uint8Array(fontBytes));
+  await ffmpeg.writeFile('input.gif', new Uint8Array(inputBytes));
+  const filter = drawtextFilter(settings);
+  const graph = `[0:v]${filter},split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3[out]`;
+  try {
+    const code = await ffmpeg.exec(['-y', '-i', 'input.gif', '-filter_complex', graph, '-map', '[out]', '-loop', '0', 'output.gif'], FFMPEG_TIMEOUT_MS);
+    if (code !== 0) throw new Error(`ffmpeg çekirdeği hata kodu döndürdü (${code})`);
+    const data = await ffmpeg.readFile('output.gif');
+    if (!data || data.length < 64) throw new Error('ffmpeg boş çıktı üretti (bozuk ya da desteklenmeyen GIF?)');
+    return new Blob([data], { type: 'image/gif' });
+  } finally {
+    for (const name of ['font.ttf', 'input.gif', 'output.gif']) {
+      try { await ffmpeg.deleteFile(name); } catch { /* zaten yok */ }
+    }
+  }
+}
+
 // ======= Arşiv güvenliği =======
+
 // zip-slip önlemi: "..", mutlak yollar, sürücü harfleri ve ters eğik çizgiler temizlenir.
 export function sanitizeArchivePath(path) {
   const normalized = String(path).replace(/\\/g, '/');
@@ -392,7 +430,9 @@ export async function buildZipBlob(entries) {
 // Bir görsel/video işlenemezse orijinali (baytları aynen) konur ve sayaca işlenir.
 async function stampArchiveEntries(rawEntries /* [{path, data? , blob?}] */, settings) {
   const out = [];
-  let stampedImages = 0, stampedVideos = 0, failedImages = 0, failedVideos = 0, skipped = 0, renamed = 0;
+  let stampedImages = 0, stampedVideos = 0, stampedGifs = 0,
+      failedImages = 0, failedVideos = 0, failedGifs = 0,
+      skipped = 0, renamed = 0;
   let innerCounter = 0;
   const nextInnerName = (ext) => {
     innerCounter += 1;
@@ -406,40 +446,61 @@ async function stampArchiveEntries(rawEntries /* [{path, data? , blob?}] */, set
     const data = raw.data ? raw.data : await blobToBytes(raw.blob);
     const ext = fileExtension(path);
     const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+    // Önce baytlara bak (magic bytes / ftyp / EBML) — uzantıya KULLANICININ dürüstlüğüne güvenmiyoruz.
+    const media = detectMedia(data, ext);
 
-    if (isImageExt(ext)) {
-      const outExt = normalizeImageOutExt(ext);
+    if (media.kind === 'image') {
+      const outExt = canvasOutExt(media.ext); // jpg/png/webp → kendisi; bmp/heic/tiff/avif/svg → png (çözülebilirse)
       try {
-        const src = new Blob([data], { type: mimeFromExt(ext) });
+        const src = new Blob([data], { type: mimeFromExt(media.ext) });
         const stampedResult = await watermarkImageBlob(src, { ...settings, _outExt: outExt });
         out.push({ path: dir + nextInnerName(outExt), data: await blobToBytes(stampedResult.blob) });
         stampedImages++; renamed++;
       } catch {
-        out.push({ path: dir + nextInnerName(outExt), data }); // görsel işlenemedi → orijinali (sıralı ada) konur
+        // Çözülemedi (HEIC/TIFF/SVG ya da bozuk) → ORİJİNAL baytlar, SIRALI adla konur
+        out.push({ path: dir + nextInnerName(media.ext || 'bin'), data });
         failedImages++; renamed++;
       }
-    } else if (isVideoExt(ext)) {
+    } else if (media.kind === 'gif') {
+      if (data.length > MAX_GIF_BYTES) {
+        out.push({ path: dir + nextInnerName('gif'), data });
+        failedGifs++; renamed++;
+      } else {
+        try {
+          const stampedBlob = await watermarkGifBytes(data, settings);
+          out.push({ path: dir + nextInnerName('gif'), data: await blobToBytes(stampedBlob) });
+          stampedGifs++; renamed++;
+        } catch {
+          out.push({ path: dir + nextInnerName('gif'), data });
+          failedGifs++; renamed++;
+        }
+      }
+    } else if (media.kind === 'video') {
       try {
-        const stampedBlob = await watermarkVideoBytes(data, ext, settings);
+        const stampedBlob = await watermarkVideoBytes(data, media.ext, settings);
         out.push({ path: dir + nextInnerName('mp4'), data: await blobToBytes(stampedBlob) });
         stampedVideos++; renamed++;
       } catch {
-        out.push({ path: dir + nextInnerName(ext), data }); // video işlenemedi → orijinali konur
+        // Codec çözülemedi (wmv1/hevc/…) → orijinal baytlar + sıralı ad
+        out.push({ path: dir + nextInnerName(media.ext || 'bin'), data });
         failedVideos++; renamed++;
       }
     } else {
-      out.push({ path: dir + nextInnerName(ext), data }); // diğerleri: içeriğe dokunma, sadece adlandır
+      // Ses/pdf/txt/bilinmeyen/uzantısız → içeriğe DOKUNMA, sıralı ad ver
+      out.push({ path: dir + nextInnerName(ext), data });
       renamed++;
     }
   }
-  return { out, stampedImages, stampedVideos, failedImages, failedVideos, skipped, renamed };
+  return { out, stampedImages, stampedVideos, stampedGifs, failedImages, failedVideos, failedGifs, skipped, renamed };
 }
 function archiveNote(prefix, stats) {
   const parts = [`${prefix} → ZIP`];
   if (stats.stampedImages) parts.push(`${stats.stampedImages} görsel damgalandı`);
   if (stats.stampedVideos) parts.push(`${stats.stampedVideos} video damgalandı`);
+  if (stats.stampedGifs) parts.push(`${stats.stampedGifs} GIF damgalandı`);
   if (stats.failedImages) parts.push(`${stats.failedImages} görsel işlenemedi (orijinali konuldu)`);
   if (stats.failedVideos) parts.push(`${stats.failedVideos} video işlenemedi (orijinali konuldu)`);
+  if (stats.failedGifs) parts.push(`${stats.failedGifs} GIF işlenemedi (orijinali konuldu)`);
   if (stats.skipped) parts.push(`${stats.skipped} geçersiz yol atlandı`);
   parts.push('adlar sırayla TurcoLeaks_N.ext, klasör yapısı korundu');
   return parts.join(' · ');
@@ -536,7 +597,17 @@ export async function processFile(file, settings, counter) {
     }
 
     if (isGifExt(ext)) {
-      return renameOnly(file, counter, 'GIF animasyonu canvas\'ta korunamıyor (tek kareye düşer); sadece yeniden adlandırıldı');
+      if (file.size > MAX_GIF_BYTES) {
+        return renameOnly(file, counter, 'GIF 50 MB sınırını aşıyor — damgalanmadan yeniden adlandırıldı');
+      }
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const blob = await watermarkGifBytes(bytes, settings); // ffmpeg: tüm karelere filigran
+        const name = nextOutputName(counter, 'gif');
+        return { ok: true, name, blob, note: `${file.name} → @TurcoLeaks GIF'e damgalandı (animasyon korunarak, çıktı .gif)` };
+      } catch (e) {
+        return renameOnly(file, counter, `GIF damgalanamadı (${cleanMsg(e)}); sadece yeniden adlandırıldı`);
+      }
     }
 
     if (ext === 'zip') {

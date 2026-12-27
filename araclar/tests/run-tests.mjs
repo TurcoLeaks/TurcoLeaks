@@ -133,6 +133,9 @@ function identify(file) {
 function unzipList(file) {
   return execFileSync('unzip', ['-l', file]).toString();
 }
+function unzipNames(file) {
+  return execFileSync('unzip', ['-Z1', file]).toString().split('\n').map((l) => l.trim()).filter(Boolean);
+}
 // ffprobe yerine python imageio-ffmpeg'in statik ffmpeg'ini kullan (varsa).
 // Bulunamazsa null döner — çağıran taraf "atlandı" loglar ve testi kırmadan geçer.
 function ffmpegBinary() {
@@ -182,6 +185,15 @@ print("MEAN_ABS_DIFF", diff / (a.width * a.height * 3))
     return { skipped: 'çözülemedi' };
   } catch (e) {
     return { skipped: 'PIL/ffmpeg alt süreci patladı: ' + String(e).slice(0, 80) };
+  }
+}
+function gifFrameCount(file) {
+  // PIL ile GIF kare sayısı; yoksa null (atlanır)
+  try {
+    const out = execFileSync('python3', ['-c', 'from PIL import Image; import sys; print(getattr(Image.open(sys.argv[1]), "n_frames", 1))', file]).toString().trim();
+    return parseInt(out, 10);
+  } catch {
+    return null;
   }
 }
 function zipCompressionMap(file) {
@@ -407,6 +419,15 @@ console.log('\n— Dosya Damgala —');
       console.log(`      (filigran piksel kontrolü atlandı: ${wm.skipped})`);
     }
   });
+  await test('TS (MPEG-TS kapsayıcı) video → damgalı MP4, dekode edilebilir', async () => {
+    await gotoTools(page);
+    const results = await processAndCollect(page, [path.join(FIXTURES, 'clip.ts')]);
+    assert(results[0] && !results[0].cls.includes('is-error'), `hata: ${results[0] && results[0].error}`);
+    assert(results[0].name === 'TurcoLeaks.mp4', `ad yanlış: ${results[0] && results[0].name}`);
+    const dest = await downloadFirst(page, 'ts-out.mp4');
+    const vc = verifyVideoReadable(dest);
+    if (vc.skipped) { console.log(`      (${vc.skipped})`); } else assert(vc.ok, 'TS → MP4 dekode edilemedi');
+  });
   await test('bozuk/sahte video → kırmızı hata satırı, diğer dosya etkilenmez', async () => {
     await gotoTools(page);
     const results = await processAndCollect(page, [path.join(FIXTURES, 'fake.mp4'), path.join(FIXTURES, 'photo.jpg')]);
@@ -415,11 +436,30 @@ console.log('\n— Dosya Damgala —');
     assertIncludes(results[0].error, 'ffmpeg', 'hata mesajı ffmpeg nedenini söylemeli');
     assert(!results[1].cls.includes('is-error'), 'photo.jpg hata vermemeli');
   });
-  await test('GIF → yeniden adlandırılır (animasyon korunamaz notu)', async () => {
+  await test('GIF → @TurcoLeaks damgalanır (animasyon korunur), çıktı .gif', async () => {
     await gotoTools(page);
-    const results = await processAndCollect(page, [path.join(FIXTURES, 'image.gif')]);
-    assert(results[0] && results[0].name === 'TurcoLeaks.gif', `ad yanlış: ${results[0] && results[0].name}`);
-    assertIncludes(results[0].note, 'GIF', 'note');
+    const results = await processAndCollect(page, [path.join(FIXTURES, 'anim.gif')]);
+    assert(results[0] && !results[0].cls.includes('is-error'), `hata: ${results[0] && results[0].error}`);
+    assert(results[0].name === 'TurcoLeaks.gif', `ad yanlış: ${results[0] && results[0].name}`);
+    assertIncludes(results[0].note, 'damgalandı', 'note (ffmpeg GIF damgalama çalışmalı)');
+    console.log(`      (note: ${results[0].note})`);
+    const dest = await downloadFirst(page, 'gif-out.gif');
+    const head = fs.readFileSync(dest).subarray(0, 6).toString('latin1');
+    assert(head.startsWith('GIF8'), 'çıktı GIF değil?!');
+    assert(!fs.readFileSync(dest).equals(fs.readFileSync(path.join(FIXTURES, 'anim.gif'))), 'GIF yeniden kodlanmamış (no-op şüphesi)');
+    const frames = gifFrameCount(dest);
+    if (frames === null) {
+      console.log('      (PIL yok — kare sayısı kontrolü atlandı)');
+    } else {
+      assert(frames >= 2, `animasyon kayboldu (n_frames=${frames})`);
+      console.log(`      (çıktı GIF kare sayısı: ${frames})`);
+    }
+  });
+  await test('sahte HEIC (iPhone formatı) tek dosya → kırmızı hata satırı, çökme yok', async () => {
+    await gotoTools(page);
+    const results = await processAndCollect(page, [path.join(FIXTURES, 'fake.heic')]);
+    assert(results[0] && results[0].cls.includes('is-error'), 'HEIC hata satırı vermeli (tarayıcı çözemez)');
+    assert(results[0].name === 'fake.heic', 'hata satırında ad korunmalı');
   });
   await page.close();
 }
@@ -481,6 +521,55 @@ console.log('\n— Arşivler —');
     } else {
       console.log('      (python3 yok, sıkıştırma kontrolü atlandı)');
     }
+  });
+  await page.close();
+}
+{
+  const page = await newPage();
+  await gotoTools(page);
+  await test('karma format paketi (jpg/mkv/avi/bmp/gif/heic/tiff/webm/mov/av1/txt) → hepsi sırayla TurcoLeaks_N, yapı korunur', async () => {
+    const results = await processAndCollect(page, [path.join(FIXTURES, 'archives', 'bundle2.zip')]);
+    assert(results[0] && !results[0].cls.includes('is-error'), `hata: ${results[0] && results[0].error}`);
+    assert(results[0].name === 'TurcoLeaks.zip', `ad yanlış: ${results[0].name}`);
+    console.log(`      (note: ${results[0].note})`);
+    const dest = await downloadFirst(page, 'bundle2-out.zip');
+    const listing = unzipList(dest);
+    console.log('\n      karma ZIP içeriği:\n' + listing.split('\n').map((l) => '      ' + l).join('\n'));
+    const names = unzipNames(dest);
+    assert(names.length === 11, `11 giriş bekleniyordu, ${names.length} bulundu: ${names.join(', ')}`);
+    // Klasör yapısı + sıralı adlar
+    assertIncludes(listing, 'TurcoLeaks_1.jpg', 'jpg');
+    assertIncludes(listing, 'deep/nested/TurcoLeaks_2.mp4', 'mkv → damgalı .mp4 (nested)');
+    assertIncludes(listing, 'TurcoLeaks_3.mp4', 'avi → damgalı .mp4');
+    assertIncludes(listing, 'TurcoLeaks_4.png', 'bmp → damgalı .png');
+    assertIncludes(listing, 'TurcoLeaks_5.gif', 'gif → .gif');
+    assertIncludes(listing, 'TurcoLeaks_6.heic', 'heic → orijinali (çözülemez)');
+    assertIncludes(listing, 'TurcoLeaks_7.tiff', 'tiff → orijinali (çözülemez)');
+    // mov (HEVC/hvc1) + av1-mkv: wasm'in native hevc + dav1d çözücüleri ile .mp4'e çevrilir
+    assert(names.includes('TurcoLeaks_9.mp4'), `HEVC .mov → .mp4 olmalı: ${names.join(', ')}`);
+    assert(names.includes('TurcoLeaks_10.mp4'), `AV1 .mkv → .mp4 olmalı: ${names.join(', ')}`);
+    assertIncludes(listing, 'TurcoLeaks_11.txt', 'txt');
+    // webm vp9: tarayıcı çözücüsünün şansına bağlı → damgalıysa .mp4, değilse orijinali; İKİSİ DE KABUL, ama adı sıralı olmalı
+    const webmOk = names.includes('deep/TurcoLeaks_8.mp4') || names.includes('deep/TurcoLeaks_8.webm');
+    assert(webmOk, `webm girişi silinmiş ya da adı bozuk: ${names.join(', ')}`);
+    // txt içeriği birebir
+    const dir = path.join(OUT, 'bundle2-extract');
+    unzipExtract(dest, dir);
+    assert(fs.readFileSync(path.join(dir, 'TurcoLeaks_11.txt'), 'utf8') === 'duz metin dosyasi icerigi\n', 'txt içeriği değişmemeli');
+    // Çözülemeyen görseller: ORİJİNAL baytlar korunmalı (sıralı adla)
+    assert(fs.readFileSync(path.join(dir, 'TurcoLeaks_6.heic')).equals(fs.readFileSync(path.join(FIXTURES, 'fake.heic'))), 'heic orijinali korunmadı!');
+    assert(fs.readFileSync(path.join(dir, 'TurcoLeaks_7.tiff')).equals(fs.readFileSync(path.join(FIXTURES, 'photo.tiff'))), 'tiff orijinali korunmadı!');
+    // damgalanan videolar gerçekten dekode edilebilir olmalı
+    for (const vp of [path.join(dir, 'deep', 'nested', 'TurcoLeaks_2.mp4'), path.join(dir, 'TurcoLeaks_3.mp4')]) {
+      const vc = verifyVideoReadable(vp);
+      if (vc.skipped) { console.log(`      (${path.basename(vp)}: ${vc.skipped})`); }
+      else assert(vc.ok, `${path.basename(vp)} dekode edilemedi`);
+    }
+    // GIF animasyonu korundu mu?
+    const frames = gifFrameCount(path.join(dir, 'TurcoLeaks_5.gif'));
+    if (frames === null) { console.log('      (PIL yok — GIF kare sayısı kontrolü atlandı)'); }
+    else { assert(frames >= 2, `GIF animasyonu kayboldu (n_frames=${frames})`); console.log(`      (GIF kare sayısı: ${frames})`); }
+    assertIncludes(results[0].note, 'işlenemedi', 'heic/tiff için uyarı note olmalı');
   });
   await page.close();
 }
