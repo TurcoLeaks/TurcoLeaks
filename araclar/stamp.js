@@ -10,7 +10,13 @@ import { detectMedia, canvasOutExt, MEDIA_EXTS } from './media.js';
 
 // ======= Sabitler (tek yerde) =======
 export const WATERMARK_TEXT = '@TurcoLeaks';
-export const MAX_ARCHIVE_BYTES = 800 * 1024 * 1024; // 800 MB — tarayıcı belleği sınırı
+// iPhone/iPad (ve yeni iPadOS: MacIntel + çoklu dokunma) tespiti
+const IS_IOS = typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+   (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1));
+// 800 MB masaüstünde kabul; iOS sekmeleri sessizce (webContent kill) ölür → 200 MB ile sınırla
+export const MAX_ARCHIVE_BYTES = IS_IOS ? 200 * 1024 * 1024 : 800 * 1024 * 1024;
+export const DEVICE_LIMIT_NOTE = IS_IOS ? 'iPhone/iPad belleği' : 'tarayıcı belleği';
 export const MAX_PIXELS = 16_000_000;               // iOS canvas sınırı (~16 MP)
 export const FFMPEG_TIMEOUT_MS = 300_000;           // video damgalama 5 dakika sınırsız sürmemeli
 const INCOMPRESSIBLE_EXTS = new Set([
@@ -612,21 +618,21 @@ export async function processFile(file, settings, counter) {
 
     if (ext === 'zip') {
       if (file.size > MAX_ARCHIVE_BYTES) {
-        throw new Error(`ZIP 800 MB sınırını aşıyor (${humanSize(file.size)}) — tarayıcı belleği kaldırmaz.`);
+        throw new Error(`ZIP sınırı aşıldı (${humanSize(file.size)}) — ${DEVICE_LIMIT_NOTE} kaldırmaz. Daha küçük parçalara böl.`);
       }
       return await processZipFile(file, settings, counter);
     }
 
     if (ext === 'rar' || ext === '7z') {
       if (file.size > MAX_ARCHIVE_BYTES) {
-        throw new Error(`${ext.toUpperCase()} 800 MB sınırını aşıyor (${humanSize(file.size)}) — tarayıcı belleği kaldırmaz.`);
+        throw new Error(`${ext.toUpperCase()} sınırı aşıldı (${humanSize(file.size)}) — ${DEVICE_LIMIT_NOTE} kaldırmaz. Daha küçük parçalara böl.`);
       }
       return await processLibarchiveFile(file, settings, counter);
     }
 
     if ((file.type && file.type.startsWith('video/')) || isVideoExt(ext)) {
       if (file.size > MAX_ARCHIVE_BYTES) {
-        throw new Error(`Video 800 MB sınırını aşıyor (${humanSize(file.size)}) — tarayıcı belleği kaldırmaz.`);
+        throw new Error(`Video sınırı aşıldı (${humanSize(file.size)}) — ${DEVICE_LIMIT_NOTE} kaldırmaz. Kısa videoyu dene ya da masaüstünde yap.`);
       }
       const blob = await watermarkVideo(file, settings); // hata fırlatırsa aşağıdaki catch hata satırına çevirir
       const name = nextOutputName(counter, 'mp4');
@@ -719,7 +725,7 @@ function initStamp() {
 
   const refreshSelection = () => {
     if (selected.length === 0) {
-      setSelectionInfo('JPG, PNG, WebP, video (MP4/MOV…), ZIP, RAR, 7Z ve diğerleri', false);
+      setSelectionInfo('JPG, PNG, WebP, BMP, GIF, video (MP4/MOV/MKV/TS…), ZIP, RAR, 7Z ve diğerleri', false);
       return;
     }
     const total = selected.reduce((sum, f) => sum + (f.size || 0), 0);

@@ -77,7 +77,7 @@ RAR v4/v5, 7z, tar, zip destekler. **RAR yazmak libarchive'da yoktur** — bu y�
 - **Videolar** (tek başına ya da arşivde): tarayıcıda çalışan **ffmpeg.wasm** ile yeniden kodlanarak `@TurcoLeaks` filigranı basılır. `libx264` (`-preset veryfast -crf 25 -pix_fmt yuv420p`), ses `AAC 128k` (`-c:a aac`), `+faststart`. `@ffmpeg/core` 0.13.0 (ffmpeg 9.0.2, emcc/wasm32, `--enable-libx264 --enable-libvpx --enable-libtheora --enable-libvorbis --enable-libopus --enable-libdav1d --enable-libfreetype …`) çok geniş codec desteğiyle gelir: H.264, **HEVC (native)**, **VP9**, **AV1 (dav1d)**, MPEG-4, Theora… — kapsayıcılar MP4/MOV/MKV/AVI/WebM/MPEG-TS/FLV/ASF-WMV. Codec çözülemeyen dosyalar **orijinaliyle** sıralı adla konur (notta "N video işlenemedi" yazar). Çıktı her zaman **`TurcoLeaks_N.mp4`** (ya da tek dosyada `TurcoLeaks.mp4`). Konum ayarı `drawtext` ile uygulanır; "döşeme" 3×3 ızgara olarak çizilir (çapraz değil). İlk video ~35 MB WASM motorunu bir kez indirir (sayfa HTTP cache'ine bağlı); büyük/uzun videolarda yavaştır ve 5 dakikalık zaman aşımı vardır. Birebir kayıpsız değildir — yeniden kodlama kayıplıdır.
 - **Diğer dosyalar** (tek başına): içeriğe dokunulmaz, sadece `TurcoLeaks.ext` olarak yeniden adlandırılıp indirilebilir yapılır.
 - **Animasyonlu GIF:** ffmpeg.wasm ile **her kareye filigran basılarak** yeniden kodlanır — `split → palettegen → paletteuse` tek geçişte, animasyon ve kare sayısı korunur, çıktı `.gif`. 50 MB üstü GIF'ler ve ffmpeg'in reddettiği GIF'ler orijinaliyle yeniden adlandırılır (notta yazar). Testte: çıktı 10 kare, kaynakla birebir aynı değil, her iki yolda da kare sayısı aynı.
-- Arşiv boyutu **800 MB** üstündeyse işleme alınmaz (tarayıcı belleği).
+- Arşiv/video boyutu sınırı: **masaüstünde 800 MB, iPhone/iPad'de 200 MB** — aşımda net hata gösterilir (sessiz sekme ölümü yerine).
 - Sıkıştırma: zaten sıkışık formatlar (jpg/png/webp/gif/heic, tüm videolar, zip/rar/7z/gz/bz2/xz/zst, mp3/flac/aac/ogg/woff/pdf…) **store (level 0)**, diğerleri **deflate-6** — çıktı ZIP'indeki `compress_type` ile test edildi.
 - Object URL'ler her yeni işlemde `revokeObjectURL` ile boşaltılır.
 - Sonuç satırlarındaki tüm kullanıcı girdileri `textContent` ile yazılır; `innerHTML` hiçbir yerde kullanılmaz.
@@ -103,7 +103,7 @@ Kapsananlar: sayfa yükleme & sekmeler, Hide Link çıktıları (A/B formatı, G
 - **Gerçek Safari/iOS Safari'de ffmpeg.wasm hiçbir zaman koşturulmadı** — `Worker`, `fetch` ve `wasm` aynı kurallara uyar ama iOS bellek sınırları (örn. 300 MB+ wasm + input video) aşımda sessiz fail verebilir → sonuç satırında hata görünür. HEVC/AV1/GIF yeniden kodlama wasm'ın C koduyla yapılır (HEVC native ffmpeg çözücüsü ile, AV1 **dav1d** ile çalışır; H.264/HEVC **encode** edilemez — çıktı her zaman libx264); iPhone kaynaklı HEVC videonun tarayıcıda çalışması mümkün ama gerçek cihazda doğrulanmadı.
 - iPhone HEIC fotoğraflar: wasm'da `libde265` yok, tarayıcılar da çözemez → dosya **orijinaliyle** (sıralı adla) konur, filigran konmaz; notta "işlenemedi" yazar.
 - WMA/WMV1 (eski codec'ler) wasm'da yoktur; bulunamayan codec'li videolar orijinaliyle konur.
-- 800 MB üzeri arşivler/videolar işlenmez — bu bir tarayıcı limiti.
+- 800 MB (masaüstü) / 200 MB (iOS) üzeri arşivler/videolar işlenmez — iOS Safari sekmesi bu sınırlar üstünde sessizce "webContent kill" olur; sınırda net hata gösterilir.
 - PWA/"Ana Ekrana Ekle" bu araçta yok (manifest eklenebilir, istenirse eklenir).
 
 Test çıktıları `araclar/tests/test-output/` altına yazılır (gitignore'lu).
