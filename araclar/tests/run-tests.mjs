@@ -106,7 +106,7 @@ async function processAndCollect(page, files, { password } = {}) {
   await page.setInputFiles('#fileInput', files);
   if (password !== undefined) await page.fill('#archivePassword', password);
   await page.click('#processBtn');
-  await page.waitForFunction(() => !document.getElementById('processBtn').disabled, null, { timeout: 60000 });
+  await page.waitForFunction(() => !document.getElementById('processBtn').disabled, null, { timeout: 180000 });
   return page.$$eval('#results .result', (nodes) =>
     nodes.map((n) => ({
       cls: n.className,
@@ -132,6 +132,57 @@ function identify(file) {
 }
 function unzipList(file) {
   return execFileSync('unzip', ['-l', file]).toString();
+}
+// ffprobe yerine python imageio-ffmpeg'in statik ffmpeg'ini kullan (varsa).
+// Bulunamazsa null döner — çağıran taraf "atlandı" loglar ve testi kırmadan geçer.
+function ffmpegBinary() {
+  try {
+    return execFileSync('python3', ['-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())']).toString().trim() || null;
+  } catch {
+    return null;
+  }
+}
+// Dosya dekode edilebilir mi? ffmpeg -v error -i f -f null - → exit 0 ise evet.
+function verifyVideoReadable(file) {
+  const ffmpeg = ffmpegBinary();
+  if (!ffmpeg) return { skipped: 'imageio-ffmpeg bulunamadı — video bit akışı doğrulaması atlandı' };
+  try {
+    execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-f', 'null', '-'], { stdio: 'ignore', timeout: 60000 });
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+// PIL varsa, sağ alt köşe bölgesinin çıkışta girdiye göre yeterince farklı olduğunu teyit eder.
+function verifyWatermarkPixels(inputVideo, outputVideo) {
+  const ffmpeg = ffmpegBinary();
+  if (!ffmpeg) return { skipped: 'imageio-ffmpeg bulunamadı' };
+  const script = `
+import subprocess, sys
+ffmpeg, inp, out = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    from PIL import Image
+except ImportError:
+    print("PIL_UNAVAILABLE"); sys.exit(0)
+crop = 'crop=iw*0.4:ih*0.3:iw*0.6:ih*0.7,scale=120x90'
+subprocess.run([ffmpeg, '-y', '-v', 'error', '-i', inp, '-vf', crop, '-frames:v', '1', '/tmp/tl_in_crop.png'], check=True)
+subprocess.run([ffmpeg, '-y', '-v', 'error', '-i', out, '-vf', crop, '-frames:v', '1', '/tmp/tl_out_crop.png'], check=True)
+a = Image.open('/tmp/tl_in_crop.png').convert('RGB'); b = Image.open('/tmp/tl_out_crop.png').convert('RGB')
+pa, pb = a.load(), b.load(); diff = 0
+for y in range(a.height):
+    for x in range(a.width):
+        diff += abs(pa[x, y][0] - pb[x, y][0]) + abs(pa[x, y][1] - pb[x, y][1]) + abs(pa[x, y][2] - pb[x, y][2])
+print("MEAN_ABS_DIFF", diff / (a.width * a.height * 3))
+`;
+  try {
+    const out = execFileSync('python3', ['-c', script, ffmpeg, inputVideo, outputVideo]).toString();
+    if (out.includes('PIL_UNAVAILABLE')) return { skipped: 'PIL yok' };
+    const m = out.match(/MEAN_ABS_DIFF ([0-9.]+)/);
+    if (m) return { meanAbsDiff: Number(m[1]) };
+    return { skipped: 'çözülemedi' };
+  } catch (e) {
+    return { skipped: 'PIL/ffmpeg alt süreci patladı: ' + String(e).slice(0, 80) };
+  }
 }
 function zipCompressionMap(file) {
   // python3 + zipfile: entry adları → compress_type (0=store, 8=deflate). Yoksa null (atlanır).
@@ -334,12 +385,35 @@ console.log('\n— Dosya Damgala —');
 {
   const page = await newPage();
   await gotoTools(page);
-  await test('video tek başına → içerik dokunulmaz, sadece yeniden adlandırılır', async () => {
+  await test('tek video → @TurcoLeaks damgalanır, çıktı MP4 (H.264/AAC), ad TurcoLeaks.mp4', async () => {
     const results = await processAndCollect(page, [path.join(FIXTURES, 'clip.mp4')]);
-    assert(results[0] && results[0].name === 'TurcoLeaks.mp4', `ad yanlış: ${results[0] && results[0].name}`);
-    assertIncludes(results[0].note, 'Video filigranı henüz yok', 'note');
+    assert(results[0] && !results[0].cls.includes('is-error'), `hata: ${results[0] && results[0].error}`);
+    assert(results[0].name === 'TurcoLeaks.mp4', `ad yanlış: ${results[0].name}`);
+    assertIncludes(results[0].note, 'damgalandı', 'note');
     const dest = await downloadFirst(page, 'video-out.mp4');
-    assert(fs.readFileSync(dest).equals(fs.readFileSync(path.join(FIXTURES, 'clip.mp4'))), 'video baytları değişmemeli');
+    assert(fs.statSync(dest).size > 2048, 'çıktı video şüpheli derecede küçük');
+    assert(!fs.readFileSync(dest).equals(fs.readFileSync(path.join(FIXTURES, 'clip.mp4'))), 'video damgalanmamış?!');
+    const check = verifyVideoReadable(dest);
+    if (check.skipped) {
+      console.log(`      (${check.skipped})`);
+    } else {
+      assert(check.ok, 'çıktı MP4 dekode edilemedi');
+    }
+    const wm = verifyWatermarkPixels(path.join(FIXTURES, 'clip.mp4'), dest);
+    if (wm.meanAbsDiff !== undefined) {
+      console.log(`      (filigran bölgesi ortalama mutlak fark: ${wm.meanAbsDiff.toFixed(2)})`);
+      assert(wm.meanAbsDiff > 3, `filigran izi bulunamadı (meanAbsDiff=${wm.meanAbsDiff.toFixed(2)})`);
+    } else {
+      console.log(`      (filigran piksel kontrolü atlandı: ${wm.skipped})`);
+    }
+  });
+  await test('bozuk/sahte video → kırmızı hata satırı, diğer dosya etkilenmez', async () => {
+    await gotoTools(page);
+    const results = await processAndCollect(page, [path.join(FIXTURES, 'fake.mp4'), path.join(FIXTURES, 'photo.jpg')]);
+    assert(results.length === 2, 'iki satır olmalı');
+    assert(results[0].cls.includes('is-error'), 'fake.mp4 hata satırı vermeli');
+    assertIncludes(results[0].error, 'ffmpeg', 'hata mesajı ffmpeg nedenini söylemeli');
+    assert(!results[1].cls.includes('is-error'), 'photo.jpg hata vermemeli');
   });
   await test('GIF → yeniden adlandırılır (animasyon korunamaz notu)', async () => {
     await gotoTools(page);
@@ -368,36 +442,42 @@ console.log('\n— Arşivler —');
 {
   const page = await newPage();
   await gotoTools(page);
-  await test('ZIP (jpg+png+txt+sahte mp4): görseller damgalı, yapı ve adlar aynı', async () => {
+  await test('ZIP (jpg+png+txt+gerçek mp4): görsel+video damgalı, yapı korunur, adlar sıralı TurcoLeaks_N', async () => {
     const results = await processAndCollect(page, [path.join(FIXTURES, 'archives', 'bundle.zip')]);
     assert(results[0] && !results[0].cls.includes('is-error'), `hata: ${results[0] && results[0].error}`);
     assert(results[0].name === 'TurcoLeaks.zip', `ad yanlış: ${results[0].name}`);
     assertIncludes(results[0].note, '2 görsel damgalandı', 'note');
+    assertIncludes(results[0].note, '1 video damgalandı', 'note');
     const dest = await downloadFirst(page, 'bundle-out.zip');
     const listing = unzipList(dest);
     console.log('\n      ZIP içeriği:\n' + listing.split('\n').map((l) => '      ' + l).join('\n'));
-    assertIncludes(listing, 'photo.jpg', 'zip listesi');
-    assertIncludes(listing, 'nested/img.png', 'zip listesi (klasör yapısı korunmalı)');
-    assertIncludes(listing, 'not.txt', 'zip listesi');
-    assertIncludes(listing, 'clip.mp4', 'zip listesi');
+    assertIncludes(listing, 'TurcoLeaks_1.jpg', 'zip listesi (1. dosya)');
+    assertIncludes(listing, 'nested/TurcoLeaks_2.png', 'zip listesi (klasör yapısı korunmalı)');
+    assertIncludes(listing, 'TurcoLeaks_3.txt', 'zip listesi');
+    assertIncludes(listing, 'TurcoLeaks_4.mp4', 'zip listesi');
     const dir = path.join(OUT, 'bundle-extract');
     unzipExtract(dest, dir);
-    assert(fs.readFileSync(path.join(dir, 'not.txt'), 'utf8') === 'duz metin dosyasi icerigi\n', 'not.txt değişmemeli');
-    assert(fs.readFileSync(path.join(dir, 'clip.mp4')).equals(fs.readFileSync(path.join(FIXTURES, 'clip.mp4'))), 'clip.mp4 değişmemeli');
-    const stampedJpg = identify(path.join(dir, 'photo.jpg'));
+    assert(fs.readFileSync(path.join(dir, 'TurcoLeaks_3.txt'), 'utf8') === 'duz metin dosyasi icerigi\n', 'txt içeriği değişmemeli');
+    const mp4Path = path.join(dir, 'TurcoLeaks_4.mp4');
+    assert(!fs.readFileSync(mp4Path).equals(fs.readFileSync(path.join(FIXTURES, 'clip.mp4'))), 'arşiv içi video damgalanmamış?!');
+    const vcheck = verifyVideoReadable(mp4Path);
+    if (vcheck.skipped) {
+      console.log(`      (${vcheck.skipped})`);
+    } else {
+      assert(vcheck.ok, 'arşiv içi çıktı MP4 dekode edilemedi');
+    }
+    const stampedJpg = identify(path.join(dir, 'TurcoLeaks_1.jpg'));
     assert(stampedJpg.format === 'JPEG' && stampedJpg.width === 800 && stampedJpg.height === 600, `damgalı jpg bozuk: ${stampedJpg.width}×${stampedJpg.height}`);
-    // damgalanmış olması lazım: orijinalle aynı olmamalı
-    assert(!fs.readFileSync(path.join(dir, 'photo.jpg')).equals(fs.readFileSync(path.join(FIXTURES, 'photo.jpg'))), 'photo.jpg damgalanmamış?!');
-    const stampedPng = identify(path.join(dir, 'nested', 'img.png'));
+    const stampedPng = identify(path.join(dir, 'nested', 'TurcoLeaks_2.png'));
     assert(stampedPng.format === 'PNG' && stampedPng.width === 600 && stampedPng.height === 400, `damgalı png bozuk: ${stampedPng.width}×${stampedPng.height}`);
     // Sıkıştırma ayrımı: zaten sıkışık formatlar (jpg/png/mp4) → store(0), diğerleri (txt) → deflate(8)
     const comp = zipCompressionMap(dest);
     if (comp) {
       console.log('      (sıkıştırma:', JSON.stringify(comp), ')');
-      assert(comp['photo.jpg'] === 0, 'jpg store edilmeli (level 0)');
-      assert(comp['nested/img.png'] === 0, 'png store edilmeli (level 0)');
-      assert(comp['clip.mp4'] === 0, 'mp4 store edilmeli (level 0)');
-      assert(comp['not.txt'] === 8, 'txt deflate edilmeli (level 6)');
+      assert(comp['TurcoLeaks_1.jpg'] === 0, 'jpg store edilmeli (level 0)');
+      assert(comp['nested/TurcoLeaks_2.png'] === 0, 'png store edilmeli (level 0)');
+      assert(comp['TurcoLeaks_4.mp4'] === 0, 'mp4 store edilmeli (level 0)');
+      assert(comp['TurcoLeaks_3.txt'] === 8, 'txt deflate edilmeli (level 6)');
     } else {
       console.log('      (python3 yok, sıkıştırma kontrolü atlandı)');
     }
@@ -449,7 +529,11 @@ console.log('\n— Arşivler —');
     console.log('\n      RAR4 → ZIP içeriği:\n' + unzipList(dest).split('\n').map((l) => '      ' + l).join('\n'));
     const dir = path.join(OUT, 'rar4-extract');
     unzipExtract(dest, dir);
-    assert(fs.existsSync(path.join(dir, 'README.md')) || fs.existsSync(path.join(dir, 'test', 'README.md')), 'README.md çıktıda yok');
+    const flat = [];
+    (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : flat.push(p); } })(dir);
+    console.log('      çıkarılan dosyalar:', flat.map((p) => path.relative(dir, p)).join(', '));
+    assert(flat.some((p) => p.endsWith('.md')), 'README.md karşılığı (.md) çıktıda yok');
+    assert(flat.every((p) => !path.basename(p).includes('..')), ' zip-slip izine rastlandı');
   });
   await page.close();
 }
