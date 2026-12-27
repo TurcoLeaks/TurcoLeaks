@@ -262,3 +262,36 @@ button { font-family: inherit; }
   .download-btn { width: 100%; }
 }
 
+
+
+/* Küresel hata bandı (index.html inline script açar) */
+.fatal-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #3a1414;
+  border: 1px solid #a33737;
+  color: #ffb4b4;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+.fatal-banner[hidden] { display: none; }
+.fatal-banner-text { flex: 1; overflow-wrap: anywhere; }
+.fatal-banner-close {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #ffb4b4;
+  font-size: 22px;
+  line-height: 1;
+  padding: 2px 8px;
+  cursor: pointer;
+}

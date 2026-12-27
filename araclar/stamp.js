@@ -728,6 +728,13 @@ function initStamp() {
       setSelectionInfo('JPG, PNG, WebP, BMP, GIF, video (MP4/MOV/MKV/TS…), ZIP, RAR, 7Z ve diğerleri', false);
       return;
     }
+    // Seçim anında uyar (iOS Safari sekmesi büyük videoyla kapanabiliyor)
+    const over = selected.filter((f) => (f.size || 0) > MAX_ARCHIVE_BYTES);
+    if (over.length) {
+      const names = over.slice(0, 2).map((f) => f.name).join(', ') + (over.length > 2 ? ` +${over.length - 2} dosya` : '');
+      setSelectionInfo(`⚠️ ${names} — ${humanSize(MAX_ARCHIVE_BYTES)} sınırını aşıyor; iPhone'da işlem sırasında sekme düşebilir. Küçük dosya seç ya da masaüstü kullan.`, true);
+      return;
+    }
     const total = selected.reduce((sum, f) => sum + (f.size || 0), 0);
     setSelectionInfo(`${selected.length} dosya seçildi · toplam ${humanSize(total)}`, false);
   };
