@@ -1,0 +1,14 @@
+{
+  "name": "turcoleaks-araclar-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Yerel test koşucusu — siteye dahil değil, build yok. Çalıştırmak için: npm install && node run-tests.mjs",
+  "type": "module",
+  "scripts": {
+    "test": "node run-tests.mjs"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "playwright-core": "^1.57.0"
+  }
+}
