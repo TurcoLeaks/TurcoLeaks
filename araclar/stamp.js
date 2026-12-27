@@ -1,15 +1,17 @@
 // TurcoLeaks Araçlar — Dosya Damgala
 // Her şey tarayıcıda yapılır; hiçbir dosya sunucuya yüklenmez.
 // Saf mantık üstte export edilir (testler için), DOM bağlantısı altta.
+//
+// Videolar ffmpeg.wasm (vendored, ~35 MB, tek seferlik ~35 MB indirme) ile
+// YENİDEN KODLANARAK damgalanır: H.264 + AAC, ses korunur, çıktı her zaman .mp4.
 
 import { unzipSync, Zip, ZipPassThrough, ZipDeflate } from './vendor/fflate.js';
 
 // ======= Sabitler (tek yerde) =======
 export const WATERMARK_TEXT = '@TurcoLeaks';
-// true yaparsan arşiv İÇİNDEKİ dosyalar da TurcoLeaks_1.jpg gibi adlandırılır.
-export const RENAME_INSIDE = false;
 export const MAX_ARCHIVE_BYTES = 800 * 1024 * 1024; // 800 MB — tarayıcı belleği sınırı
 export const MAX_PIXELS = 16_000_000;               // iOS canvas sınırı (~16 MP)
+export const FFMPEG_TIMEOUT_MS = 300_000;           // video damgalama 5 dakika sınırsız sürmemeli
 const INCOMPRESSIBLE_EXTS = new Set([
   'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif',          // zaten sıkışık görseller
   'mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v', 'mpg', 'mpeg', 'flv', 'wmv', '3gp', // videolar
@@ -73,6 +75,120 @@ async function blobToBytes(blob) {
     reader.onerror = () => reject(new Error('Blob okunamadı'));
     reader.readAsArrayBuffer(blob);
   });
+}
+
+// ======= ffmpeg.wasm (video damgalama) =======
+// Sözde-singleton: ilk çağrıda WASM yüklenir ve sonraki videolar için bellekte tutulur.
+// Yükleme başarısız olursa sıfırlanır ki hata kalıcı olmasın.
+let ffmpegSingleton = null;
+let fontBytesPromise = null;
+let progressUpdater = null; // UI butonuna yüzde yansıtır; initStamp tarafından ayarlanır
+export function setProgressUpdater(fn) {
+  progressUpdater = fn;
+}
+
+async function getFontBytes() {
+  if (!fontBytesPromise) {
+    fontBytesPromise = fetch(new URL('./vendor/ffmpeg/DejaVuSans-Bold.ttf', import.meta.url))
+      .then((r) => {
+        if (!r.ok) throw new Error(`Yazı tipi yüklenemedi (HTTP ${r.status})`);
+        return r.arrayBuffer();
+      })
+      .then((b) => new Uint8Array(b));
+    fontBytesPromise.catch(() => { fontBytesPromise = null; }); // sonraki deneme yeniden fetch etsin
+  }
+  return fontBytesPromise;
+}
+
+async function loadFFmpeg() {
+  if (!ffmpegSingleton) {
+    ffmpegSingleton = (async () => {
+      const base = new URL('./vendor/ffmpeg/', import.meta.url);
+      const { FFmpeg } = await import('./vendor/ffmpeg/index.js');
+      const ffmpeg = new FFmpeg();
+      ffmpeg.on('progress', ({ progress }) => {
+        if (progressUpdater) {
+          const pct = Math.min(99, Math.max(0, Math.round(Number(progress) * 100)));
+          if (Number.isFinite(pct)) progressUpdater(pct);
+        }
+      });
+      await ffmpeg.load({
+        // Module-worker fallback'i (worker.js) dynamic import ile içeri alır;
+        // wasm yolunu coreURL'den türeteceğini biliyoruz, yine de açıkça veriyoruz.
+        coreURL: new URL('core/ffmpeg-core.js', base).href,
+        wasmURL: new URL('core/ffmpeg-core.wasm', base).href,
+      });
+      return ffmpeg;
+    })();
+    ffmpegSingleton.catch(() => { ffmpegSingleton = null; });
+  }
+  return ffmpegSingleton;
+}
+
+// drawtext filtre zinciri. Tüm koordinatlar ifade (w,h) — video boyutu ne olursa olsun.
+function drawtextFilter(settings) {
+  const opacity = (clampNumber(settings.opacityPct, 10, 100, 70) / 100).toFixed(2);
+  const m = 'h*0.03'; // kenar boşluğu
+  const one = (x, y, sizeExpr) =>
+    `drawtext=fontfile=font.ttf:text=${WATERMARK_TEXT}:fontsize=${sizeExpr}:` +
+    `fontcolor=white@${opacity}:bordercolor=black@${opacity}:borderw=3:x=${x}:y=${y}`;
+  switch (settings.position) {
+    case 'top-left':    return one(m, m, 'h*0.055');
+    case 'top-right':   return one(`w-tw-${m}`, m, 'h*0.055');
+    case 'bottom-left': return one(m, `h-th-${m}`, 'h*0.055');
+    case 'center':      return one('w/2-tw/2', 'h/2-th/2', 'h*0.065');
+    case 'tile': { // döşeme-çapraz yerine ızgara; videoda çapraz kolay değil — açıkça böyle
+      const parts = [];
+      for (const fx of [0.16, 0.5, 0.84]) {
+        for (const fy of [0.18, 0.5, 0.82]) {
+          parts.push(one(`w*${fx}-tw/2`, `h*${fy}-th/2`, 'h*0.04'));
+        }
+      }
+      return parts.join(',');
+    }
+    case 'bottom-right':
+    default:            return one(`w-tw-${m}`, `h-th-${m}`, 'h*0.055');
+  }
+}
+
+// video Bytes → damgalı MP4 (H.264/AAC). Hata fırlatır; çağıran yakalar.
+async function watermarkVideoBytes(inputBytes, inputExt, settings) {
+  const ffmpeg = await loadFFmpeg();
+  const fontBytes = await getFontBytes();
+  const ext = String(inputExt || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+  const inName = `input.${ext}`;
+  const outName = 'output.mp4';
+
+  // writeFile aktarım (transfer) yapar → verilen Uint8Array boşalır; kopyalayarak veriyoruz.
+  await ffmpeg.writeFile('font.ttf', new Uint8Array(fontBytes));
+  await ffmpeg.writeFile(inName, new Uint8Array(inputBytes));
+  try {
+    const filter = drawtextFilter(settings);
+    const code = await ffmpeg.exec([
+      '-i', inName,
+      '-vf', filter,
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '128k',
+      '-movflags', '+faststart',
+      outName,
+    ], FFMPEG_TIMEOUT_MS);
+    if (code !== 0) throw new Error(`ffmpeg çekirdeği hata kodu döndürdü (${code})`);
+    const data = await ffmpeg.readFile(outName); // binary → Uint8Array
+    if (!data || data.length < 1024) {
+      throw new Error('ffmpeg boş çıktı üretti (bozuk ya da desteklenmeyen video?)');
+    }
+    return new Blob([data], { type: 'video/mp4' });
+  } finally {
+    for (const name of ['font.ttf', inName, outName]) {
+      try { await ffmpeg.deleteFile(name); } catch { /* zaten yok */ }
+    }
+  }
+}
+
+// Tek video dosyası (File) → damgalı MP4
+async function watermarkVideo(file, settings) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return watermarkVideoBytes(bytes, fileExtension(file.name) || 'mp4', settings);
 }
 
 // ======= Arşiv güvenliği =======
@@ -270,42 +386,62 @@ export async function buildZipBlob(entries) {
   return new Blob([out], { type: 'application/zip' });
 }
 
-// Ortak: arşiv içeriğindeki (path → Blob/bytes) listesini damgalar ve ZIP'ler
-async function stampArchiveEntries(rawEntries /* [{path, data? , blob?}] */, settings, counter) {
+// Ortak: arşiv içeriğindeki (path → Blob/bytes) listesini damgalar, sıralı adlandırır ve ZIP'ler.
+// Adlandırma: her dosya TurcoLeaks_1.ext, TurcoLeaks_2.ext… — klasör yapısı (alt klasör adları) korunur.
+// Dizin placeholder'ları (sona "/" koyan 0 baytlık kayıtlar) atlanır; klasörler dolaylı korunur.
+// Bir görsel/video işlenemezse orijinali (baytları aynen) konur ve sayaca işlenir.
+async function stampArchiveEntries(rawEntries /* [{path, data? , blob?}] */, settings) {
   const out = [];
-  let stamped = 0, failed = 0, skipped = 0;
+  let stampedImages = 0, stampedVideos = 0, failedImages = 0, failedVideos = 0, skipped = 0, renamed = 0;
   let innerCounter = 0;
+  const nextInnerName = (ext) => {
+    innerCounter += 1;
+    return ext ? `TurcoLeaks_${innerCounter}.${ext}` : `TurcoLeaks_${innerCounter}`;
+  };
   for (const raw of rawEntries) {
-    const path = sanitizeArchivePath(raw.path);
+    const rawPath = String(raw.path);
+    if (/\/$/.test(rawPath)) continue; // dizin placeholder'ı — klasör yapısı dosya yollarından korunur
+    const path = sanitizeArchivePath(rawPath);
     if (!path) { skipped++; continue; } // zip-slip çöpü
     const data = raw.data ? raw.data : await blobToBytes(raw.blob);
     const ext = fileExtension(path);
+    const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+
     if (isImageExt(ext)) {
+      const outExt = normalizeImageOutExt(ext);
       try {
-        const outExt = normalizeImageOutExt(ext);
         const src = new Blob([data], { type: mimeFromExt(ext) });
         const stampedResult = await watermarkImageBlob(src, { ...settings, _outExt: outExt });
-        const stampedBytes = await blobToBytes(stampedResult.blob); // watermarkImageBlob {blob,...} döndürür
-        const outPath = RENAME_INSIDE
-          ? `TurcoLeaks_${++innerCounter}.${outExt}`
-          : path;
-        out.push({ path: outPath, data: stampedBytes });
-        stamped++;
+        out.push({ path: dir + nextInnerName(outExt), data: await blobToBytes(stampedResult.blob) });
+        stampedImages++; renamed++;
       } catch {
-        out.push({ path, data }); // görsel işlenemedi → orijinali koy
-        failed++;
+        out.push({ path: dir + nextInnerName(outExt), data }); // görsel işlenemedi → orijinali (sıralı ada) konur
+        failedImages++; renamed++;
+      }
+    } else if (isVideoExt(ext)) {
+      try {
+        const stampedBlob = await watermarkVideoBytes(data, ext, settings);
+        out.push({ path: dir + nextInnerName('mp4'), data: await blobToBytes(stampedBlob) });
+        stampedVideos++; renamed++;
+      } catch {
+        out.push({ path: dir + nextInnerName(ext), data }); // video işlenemedi → orijinali konur
+        failedVideos++; renamed++;
       }
     } else {
-      out.push({ path, data });
+      out.push({ path: dir + nextInnerName(ext), data }); // diğerleri: içeriğe dokunma, sadece adlandır
+      renamed++;
     }
   }
-  return { out, stamped, failed, skipped };
+  return { out, stampedImages, stampedVideos, failedImages, failedVideos, skipped, renamed };
 }
-function archiveNote(prefix, stamped, failed, skipped) {
-  const parts = [`${prefix} → ZIP`, `${stamped} görsel damgalandı`];
-  if (failed) parts.push(`${failed} görsel işlenemedi (orijinali konuldu)`);
-  if (skipped) parts.push(`${skipped} geçersiz yol atlandı`);
-  parts.push('diğer dosyalar ve klasör yapısı korundu');
+function archiveNote(prefix, stats) {
+  const parts = [`${prefix} → ZIP`];
+  if (stats.stampedImages) parts.push(`${stats.stampedImages} görsel damgalandı`);
+  if (stats.stampedVideos) parts.push(`${stats.stampedVideos} video damgalandı`);
+  if (stats.failedImages) parts.push(`${stats.failedImages} görsel işlenemedi (orijinali konuldu)`);
+  if (stats.failedVideos) parts.push(`${stats.failedVideos} video işlenemedi (orijinali konuldu)`);
+  if (stats.skipped) parts.push(`${stats.skipped} geçersiz yol atlandı`);
+  parts.push('adlar sırayla TurcoLeaks_N.ext, klasör yapısı korundu');
   return parts.join(' · ');
 }
 
@@ -324,11 +460,11 @@ async function processZipFile(file, settings, counter) {
   }
   const rawEntries = Object.entries(unzipped).map(([name, data]) => ({ path: name, data }));
   if (rawEntries.length === 0) throw new Error('ZIP boş — içinde dosya yok.');
-  const { out, stamped, failed, skipped } = await stampArchiveEntries(rawEntries, settings, counter);
-  if (out.length === 0) throw new Error('ZIP içinde güvenli dosya yolu kalmadı (hepsi zip-slip çöpüymüş).');
-  const blob = await buildZipBlob(out);
+  const stats = await stampArchiveEntries(rawEntries, settings);
+  if (stats.out.length === 0) throw new Error('ZIP içinde güvenli dosya yolu kalmadı (hepsi zip-slip çöpüymüş).');
+  const blob = await buildZipBlob(stats.out);
   const name = nextOutputName(counter, 'zip');
-  return { ok: true, name, blob, note: archiveNote('ZIP', stamped, failed, skipped) };
+  return { ok: true, name, blob, note: archiveNote('ZIP', stats) };
 }
 
 // ======= RAR / 7Z (libarchive.js wasm) =======
@@ -370,13 +506,13 @@ async function processLibarchiveFile(file, settings, counter) {
   if (rawEntries.length === 0) {
     throw new Error('Arşivde okunabilir dosya bulunamadı (şifre yanlış olabilir).');
   }
-  const { out, stamped, failed, skipped } = await stampArchiveEntries(rawEntries, settings, counter);
-  if (out.length === 0) {
+  const stats = await stampArchiveEntries(rawEntries, settings);
+  if (stats.out.length === 0) {
     throw new Error('Arşiv içinde güvenli dosya yolu kalmadı.');
   }
-  const blob = await buildZipBlob(out); // RAR üretilemez → çıktı ZIP
+  const blob = await buildZipBlob(stats.out); // RAR üretilemez → çıktı ZIP
   const name = nextOutputName(counter, 'zip');
-  return { ok: true, name, blob, note: archiveNote(label, stamped, failed, skipped) + ' · RAR/7Z çıktısı ZIP olur (RAR üretilemez)' };
+  return { ok: true, name, blob, note: archiveNote(label, stats) + ' · RAR/7Z çıktısı ZIP olur (RAR üretilemez)' };
 }
 
 // ======= Tek başına dosya (görsel dışı) — sadece yeniden adlandır =======
@@ -418,7 +554,12 @@ export async function processFile(file, settings, counter) {
     }
 
     if ((file.type && file.type.startsWith('video/')) || isVideoExt(ext)) {
-      return renameOnly(file, counter, 'Video filigranı henüz yok (kapsam dışı); sadece yeniden adlandırıldı');
+      if (file.size > MAX_ARCHIVE_BYTES) {
+        throw new Error(`Video 800 MB sınırını aşıyor (${humanSize(file.size)}) — tarayıcı belleği kaldırmaz.`);
+      }
+      const blob = await watermarkVideo(file, settings); // hata fırlatırsa aşağıdaki catch hata satırına çevirir
+      const name = nextOutputName(counter, 'mp4');
+      return { ok: true, name, blob, note: `${file.name} → @TurcoLeaks damgalandı (H.264/AAC, çıktı MP4)` };
     }
 
     return renameOnly(file, counter, 'İçeriğine dokunulmadı; sadece yeniden adlandırıldı');
@@ -507,7 +648,7 @@ function initStamp() {
 
   const refreshSelection = () => {
     if (selected.length === 0) {
-      setSelectionInfo('JPG, PNG, WebP, ZIP, RAR, 7Z ve diğerleri', false);
+      setSelectionInfo('JPG, PNG, WebP, video (MP4/MOV…), ZIP, RAR, 7Z ve diğerleri', false);
       return;
     }
     const total = selected.reduce((sum, f) => sum + (f.size || 0), 0);
@@ -551,12 +692,14 @@ function initStamp() {
     resultsBox.textContent = '';
     processBtn.disabled = true;
     processBtn.textContent = 'İşleniyor…';
+    setProgressUpdater((pct) => { processBtn.textContent = `İşleniyor… %${pct}`; });
     const settings = readSettings();
     const counter = { n: 0 };  // çıktı numarası: TurcoLeaks, TurcoLeaks_2, …
     const results = [];
     for (const file of selected) {
       results.push(await processFile(file, settings, counter)); // biri patlarsa diğerleri devam eder
     }
+    setProgressUpdater(null);
     renderResults(resultsBox, results);
     const okCount = results.filter((r) => r.ok).length;
     processBtn.disabled = false;

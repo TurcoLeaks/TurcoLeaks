@@ -76,7 +76,7 @@
            aria-label="Dosya seç veya buraya sürükle">
         <span class="drop-icon" aria-hidden="true">📁</span>
         <span class="drop-main">Dosyaları buraya sürükle ya da <em>tıklayarak seç</em></span>
-        <span class="drop-sub" id="selectionInfo">JPG, PNG, WebP, ZIP, RAR, 7Z ve diğerleri</span>
+        <span class="drop-sub" id="selectionInfo">JPG, PNG, WebP, video (MP4/MOV…), ZIP, RAR, 7Z ve diğerleri</span>
         <input type="file" id="fileInput" multiple hidden>
       </div>
 
@@ -111,10 +111,10 @@
         <p><strong>Bilmen gerekenler</strong></p>
         <ul>
           <li>🔒 Dosyalar hiçbir yere <strong>yüklenmez</strong>; işlem tamamen bu tarayıcıda yapılır.</li>
-          <li>🎬 Video filigranı henüz yok — videolar sadece <strong>TurcoLeaks.mp4</strong> diye yeniden adlandırılıp indirilebilir yapılır.</li>
+          <li>🎬 Videolara da <strong>filigran basılır</strong> — tarayıcıda çalışan ffmpeg motoru ile yeniden kodlanır (H.264 + AAC). Çıktı her zaman <strong>MP4</strong> olur; ilk videoda ~35 MB motor indirilir, iPhone'da büyük/uzun videolar yavaş olabilir.</li>
           <li>🎞️ GIF animasyonu korunamaz (canvas tek kareye düşürür); bu yüzden GIF'ler de sadece yeniden adlandırılır.</li>
           <li>📦 RAR ve 7Z dosyalarının çıktısı düz <strong>ZIP</strong> olur — RAR üretmek mümkün değil.</li>
-          <li>🗂️ Arşiv içindeki dosya adları ve klasör yapısı <strong>aynen korunur</strong>.</li>
+          <li>🗂️ Arşiv içeriğindeki dosyalar sırayla <strong>TurcoLeaks_1.ext, TurcoLeaks_2.ext…</strong> olur; klasör yapısı korunur, videolar da damgalanır.</li>
           <li>⚠️ ZIP, şifreliyse fflate tarafından açılamaz — o zaman anlaşılır bir hata gösterilir.</li>
         </ul>
       </div>
