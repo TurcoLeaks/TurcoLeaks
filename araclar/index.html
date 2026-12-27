@@ -6,7 +6,7 @@
   <meta name="description" content="TurcoLeaks Araçlar — tarayıcıda çalışan, tamamen ücretsiz araçlar: Hide Link (forum hide etiketi) ve Dosya Damgala (görsel, GIF ve videoya filigran + arşiv yeniden adlandırma). Dosyalarınız hiçbir yere yüklenmez.">
   <title>TurcoLeaks Araçlar — Hide Link &amp; Dosya Damgala</title>
   <link rel="icon" href="../assets/turcoleaks-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2.0">
+  <link rel="stylesheet" href="style.css?v=2.1">
 </head>
 <body>
   <header class="site-header">
@@ -127,10 +127,35 @@
     </section>
   </main>
 
+  <div class="fatal-banner" id="fatalBanner" role="alert" hidden>
+    <span class="fatal-banner-text" id="fatalBannerText"></span>
+    <button type="button" class="fatal-banner-close" id="fatalBannerClose" aria-label="Kapat">×</button>
+  </div>
+
   <footer class="site-footer">
-    <p>TurcoLeaks Araçlar · Ücretsiz ve açık kaynak · v2.0 · <a href="../" rel="noopener">turcoleaks.github.io/TurcoLeaks</a></p>
+    <p>TurcoLeaks Araçlar · Ücretsiz ve açık kaynak · v2.1 · <a href="../" rel="noopener">turcoleaks.github.io/TurcoLeaks</a></p>
   </footer>
 
+  <script>
+    // Küresel hata yakalayıcı: bir JS hatası olursa kullanıcı GÖRSÜN (beyaz sayfa yerine)
+    (function () {
+      var banner = document.getElementById('fatalBanner');
+      var text = document.getElementById('fatalBannerText');
+      var close = document.getElementById('fatalBannerClose');
+      function showFatal(msg) {
+        if (!banner || !text) return;
+        var s = String(msg || 'bilinmeyen hata').replace(/\s+/g, ' ').trim();
+        text.textContent = 'Bir hata oluştu: ' + (s.length > 180 ? s.slice(0, 180) + '…' : s);
+        banner.hidden = false;
+      }
+      window.addEventListener('error', function (e) { showFatal((e && (e.message || (e.error && e.error.message))) || 'script hatası'); });
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e && e.reason;
+        showFatal((r && (r.message || r)) || 'başlatılamayan işlem');
+      });
+      if (close) close.addEventListener('click', function () { banner.hidden = true; });
+    })();
+  </script>
   <script>
     // Sekme geçişi (basit, framework'süz)
     (function () {
@@ -149,7 +174,7 @@
       });
     })();
   </script>
-  <script type="module" src="hide.js?v=2.0"></script>
-  <script type="module" src="stamp.js?v=2.0"></script>
+  <script type="module" src="hide.js?v=2.1"></script>
+  <script type="module" src="stamp.js?v=2.1"></script>
 </body>
 </html>
